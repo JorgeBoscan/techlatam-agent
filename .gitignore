@@ -1,0 +1,20 @@
+.env
+.env.*
+!.env.example
+.worktrees/
+.DS_Store
+*.log
+coverage.out
+/tmp/
+# Go
+/bin/
+*.test
+# Local runs
+reports/
+drafts/
+tailored/
+eval-results/live/
+
+# Claude Code (personal settings and notes)
+.claude/settings.local.json
+.handoff/
