@@ -113,7 +113,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/OWNER/techlatam-agent   # replace with the module path in go.mod
+        - github.com/JorgeBoscan/techlatam-agent
 
     golines:
       max-len: 120

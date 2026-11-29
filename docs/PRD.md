@@ -2,7 +2,7 @@
 
 Maintainer: Jorge Boscan · Status: Draft v1 · Last updated: 2026-11-28 (v2)
 
-Related documents: [Agent rules](../AGENTS.md) · [Decisions](DECISIONS.md) · [TechLatam PRD](https://github.com/OWNER/techlatam/blob/main/docs/PRD.md) (the MCP server this agent uses)
+Related documents: [Agent rules](../AGENTS.md) · [Decisions](DECISIONS.md) · [TechLatam PRD](https://github.com/JorgeBoscan/techlatam/blob/main/docs/PRD.md) (the MCP server this agent uses)
 
 ---
 
