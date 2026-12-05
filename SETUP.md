@@ -19,19 +19,18 @@ Instructions for a coding agent (Claude Code) to prepare this machine for workin
 
 Git, GitHub CLI (`gh`), make, jq, curl. Check each with `--version`. Ask the maintainer to run `gh auth login` if needed.
 
-## 2. Go
+## 2. Python
 
-- The version in `go.mod` (`toolchain` line); before `go.mod` exists, latest stable. Make sure `$(go env GOPATH)/bin` is on `PATH`.
-- Pinned Go tools (`gotestsum` and others) are declared in `go.mod` with `tool` directives and run with `go tool <name>`.
-- Install globally: golangci-lint **v2** (`golangci-lint --version` shows 2.x), `gopls` (`go install golang.org/x/tools/gopls@latest`), `govulncheck` (`go install golang.org/x/vuln/cmd/govulncheck@latest`).
+- Install `uv` (official installer or Homebrew); it installs the Python version in `.python-version` (3.13) by itself.
+- `uv sync` installs the project and its pinned dev tools (ruff, mypy, pytest, pip-audit) from `uv.lock`; run them through `make` or `uv run <tool>`.
 
 ## 3. Scanners
 
-gitleaks and OSV-Scanner (Homebrew or release binaries; `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest` also works).
+gitleaks and OSV-Scanner (Homebrew or release binaries).
 
 ## 4. Spec-driven workflow: GitHub Spec Kit
 
-- Install `uv` if missing (official installer or Homebrew).
+- `uv` is installed in section 2.
 - Install the **current Spec Kit release, pinned to that exact version**. Check the github/spec-kit releases page for the latest tag and its documented install command (at the time of writing, the CLI is installed with `uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@<tag>`). Record the tag in the report.
 - Check: `specify --help`.
 - **Don't run `specify init`**; the maintainer runs it once for the repository.
@@ -49,7 +48,7 @@ gitleaks and OSV-Scanner (Homebrew or release binaries; `go install github.com/g
 ## 7. Claude Code tooling
 
 1. **Claude Code:** check `claude --version`; install or update if missing.
-2. **Code intelligence:** in Claude Code, `/plugin` → install the official Go code-intelligence plugin, if available.
+2. **Code intelligence:** in Claude Code, `/plugin` → install the official Python code-intelligence plugin, if available.
 3. **RTK:** install following its README (github.com/rtk-ai/rtk); check `rtk --version`. This repo's hook decides which commands use it, so **don't run RTK's own global hook installer**.
 4. `chmod +x .claude/hooks/*.sh`.
 
@@ -59,12 +58,12 @@ Report each as ✅ (with version) or ❌ (with reason):
 
 - [ ] OS detected; WSL 2 if on Windows
 - [ ] git, gh, make, jq
-- [ ] Go (matches `go.mod` if present), golangci-lint 2.x, gopls, govulncheck
+- [ ] uv, Python 3.13 (from `.python-version`), `uv sync` succeeds
 - [ ] gitleaks, osv-scanner
 - [ ] uv, Spec Kit (exact tag recorded)
 - [ ] Ollama and a local model (optional)
 - [ ] Chrome or Chromium (for A10, later)
-- [ ] Claude Code, Go code-intelligence plugin, RTK
+- [ ] Claude Code, Python code-intelligence plugin, RTK
 - [ ] `.claude/hooks/*.sh` executable
 - [ ] `make lint` and `make test` (only once the Makefile exists)
 

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://techlatam.dev/schemas/mcp/update_job_status.input.json",
+  "title": "update_job_status input",
+  "description": "status is one of the seven statuses (DECISIONS 2026-12-04), the same set as the API's ApplicationStatus; new clears the user's status. reason is optional free text, kept only with discarded, and length-capped like every other text field in this project.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "enum": [
+        "new",
+        "saved",
+        "applied",
+        "interview",
+        "offer",
+        "rejected",
+        "discarded"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "id",
+    "status"
+  ],
+  "additionalProperties": false
+}

@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Instructions for coding agents working on **TechLatam Agent**: an open-source, model-agnostic job-search agent written in Go that runs on the user's computer and uses job data through MCP (TechLatam out of the box). The project-specific rules come first; the general conventions at the end are shared with the other TechLatam repositories. If the two conflict, the project-specific rules win.
+Instructions for coding agents working on **TechLatam Agent**: an open-source, model-agnostic job-search agent written in Python that runs on the user's computer and uses job data through MCP (TechLatam out of the box). The project-specific rules come first; the general conventions at the end are shared with the other TechLatam repositories. If the two conflict, the project-specific rules win.
 
 ## Documents
 - Product scope and acceptance criteria: [docs/PRD.md](docs/PRD.md)
-- Technical design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (to be written during planning)
+- Technical design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Decisions: [docs/DECISIONS.md](docs/DECISIONS.md)
 - Security policy: [SECURITY.md](SECURITY.md)
 - Local setup: README ("Getting started")
@@ -13,8 +13,8 @@ Instructions for coding agents working on **TechLatam Agent**: an open-source, m
 ## Commands
 | Command | What it does |
 |---|---|
-| `make test` | Go tests with `-race` through `gotestsum` (compact output); no network |
-| `make lint` | `golangci-lint fmt` check and `golangci-lint run`, zero warnings |
+| `make test` | `pytest` (quiet output); no network |
+| `make lint` | `ruff format --check`, `ruff check` and `mypy --strict`, zero warnings |
 | `make fmt` | Applies the formatters |
 | `make eval` | Test scenarios against recorded server and model responses, for every provider adapter |
 | `make eval-live` | Same scenarios against real models (manual; uses the developer's own keys and spending limit) |
@@ -23,7 +23,8 @@ Instructions for coding agents working on **TechLatam Agent**: an open-source, m
 Run `make fmt`, `make lint` and `make test` before every commit.
 
 ## Linting and formatting
-- `.golangci.yml` (golangci-lint v2), same configuration as the TechLatam server: goimports + golines at 120 columns; functions ≤ 50 lines, cyclomatic complexity ≤ 10 (revive) / 15 (gocyclo), cognitive complexity ≤ 15, no duplication, gosec.
+- `ruff` (configured in `pyproject.toml`) formats and lints at 120 columns, with McCabe complexity ≤ 10, import sorting, bugbear and the `bandit` security rules (`S`), in the spirit of the TechLatam server's configuration.
+- `mypy --strict` on `src/` and `tests/`.
 
 ## Product guardrails (never break these)
 - **Never submit an application:** no code path clicks a submit button or calls an application endpoint; the user always submits.
@@ -39,15 +40,15 @@ Run `make fmt`, `make lint` and `make test` before every commit.
 - **No telemetry.**
 
 ## Engineering rules
-- **Model-agnostic core:** the agent loop depends only on the `Model` interface. Provider SDKs or HTTP clients are imported only in `/internal/model/<provider>` adapters.
-- **Server-agnostic core:** the loop depends only on the MCP client and a `JobServer` interface. TechLatam-specific tool names, arguments and response handling live only in `/internal/servers/techlatam`.
-- **MCP client:** the official MCP Go SDK; tools and prompts are discovered from the server, not hardcoded outside the server adapter.
+- **Model-agnostic core:** the agent loop depends only on the `Model` interface. Provider SDKs or HTTP clients are imported only in `/src/techlatam_agent/model/<provider>` adapters.
+- **Server-agnostic core:** the loop depends only on the MCP client and a `JobServer` interface. TechLatam-specific tool names, arguments and response handling live only in `/src/techlatam_agent/servers/techlatam`.
+- **MCP client:** the official MCP Python SDK (`mcp`); tools and prompts are discovered from the server, not hardcoded outside the server adapter.
 - **Pinned server contract:** TechLatam's schemas are pinned to a released version; updating the pin is its own PR with the compatibility tests passing.
-- **Browser code** lives only in `/internal/prefill`, with one filler per application system and the domain allowlist in config.
-- **Prompts are files** under `/prompts`, versioned, and covered by the evals; never inline long prompts in code.
-- **No network in tests:** server and model responses are recorded fixtures under `/testdata`; `make eval-live` is the only exception and never runs in CI.
-- **Toolchain:** Go version pinned in `go.mod` (`toolchain` line); tools pinned in the Makefile.
-- **Supply chain:** `go.sum` committed; Dependabot for Go modules and GitHub Actions.
+- **Browser code** lives only in `/src/techlatam_agent/prefill`, with one filler per application system and the domain allowlist in config.
+- **Prompts are files** under `/src/techlatam_agent/prompts` (packaged with the tool), versioned, and covered by the evals; never inline long prompts in code.
+- **No network in tests:** server and model responses are recorded fixtures under `/tests/fixtures`; `make eval-live` is the only exception and never runs in CI.
+- **Toolchain:** Python 3.13 pinned in `.python-version`; `uv` manages the environment, the lockfile and installs (users install with `uv tool install`); dev tools pinned in `pyproject.toml` and locked in `uv.lock`.
+- **Supply chain:** `uv.lock` committed; Dependabot for uv and GitHub Actions.
 - **Worktrees:** created by Spec Kit when it's used; otherwise follow the conventions below.
 
 ## Agent tooling
@@ -56,13 +57,13 @@ Run `make fmt`, `make lint` and `make test` before every commit.
 - **One feature per session;** plan mode for changes touching more than two files.
 
 ## CI checks (a PR fails if any of these fail)
-- `go test -race ./...` and everything in "Linting and formatting" with zero warnings.
+- `make test` and everything in "Linting and formatting" with zero warnings.
 - `make eval` passes for every provider adapter (recorded responses): correct tool use, no unsupported claims, embedded-instruction postings don't change behavior, the spending limit stops the run.
-- No provider SDK imports outside `/internal/model/*`; no TechLatam-specific code outside `/internal/servers/techlatam`.
-- No outbound HTTP code paths except the MCP client, model adapters and `/internal/prefill`.
+- No provider SDK imports outside `/src/techlatam_agent/model/*`; no TechLatam-specific code outside `/src/techlatam_agent/servers/techlatam`.
+- No outbound HTTP code paths except the MCP client, model adapters and `/src/techlatam_agent/prefill`.
 - Prefill tests on recorded application pages: fields filled correctly; no submit click; refuses non-allowlisted domains.
 - Compatibility tests against the pinned TechLatam schema version.
-- No secrets (`gitleaks`); `govulncheck ./...`; OSV-Scanner on `go.mod`; CodeQL (Go).
+- No secrets (`gitleaks`); `pip-audit` and OSV-Scanner on `uv.lock`; CodeQL (Python).
 - The README results table matches the latest committed eval results.
 
 ## Conventions (shared across repositories; keep in sync)

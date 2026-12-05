@@ -1,0 +1,43 @@
+# Defaults for every setting a config file can override. Prices are US$ per million tokens, from
+# each provider's public price list (Anthropic, checked 2026-12-05). Local (Ollama) models cost 0.
+
+[server]
+url = "https://mcp.techlatam.dev/mcp"
+
+[model]
+# The free, local default: Ollama through its OpenAI-compatible endpoint. No provider that costs money is
+# ever the default. Presets for other providers: README "Choosing a model".
+provider = "openai"            # "openai" = any OpenAI-compatible API; "anthropic" = Anthropic's own API
+name = "qwen3:4b"
+base_url = "http://localhost:11434/v1"
+api_key_env = ""               # the variable that holds the key, e.g. "OPENROUTER_API_KEY"; empty for local servers
+max_tokens_param = "max_tokens"  # OpenAI's own API wants "max_completion_tokens"
+max_tokens = 8192               # per model call; reasoning models think inside it. The limit check counts it in full
+max_turns = 3
+effort = "low"                 # how long a reasoning model thinks; "" for models without reasoning
+
+[run]
+limit_usd = 1.0
+
+[review]
+close_look = 10
+list_limit = 25
+
+[output]
+dir = "reports"
+
+[cv]
+path = ""   # your CV file (PDF, DOCX, Markdown or text); --cv overrides it
+max_mb = 5
+
+[prices."claude-opus-5-5"]
+input_per_mtok = 4.0
+output_per_mtok = 20.0
+
+[prices."claude-sonnet-5-5"]
+input_per_mtok = 2.0
+output_per_mtok = 10.0
+
+[prices."claude-haiku-5-5"]
+input_per_mtok = 0.10
+output_per_mtok = 0.50

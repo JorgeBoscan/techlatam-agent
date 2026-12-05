@@ -1,6 +1,18 @@
+<!--
+Sync Impact Report
+- Version change: 1.0.0 → 2.0.0 (MAJOR: the language and toolchain constraint is redefined, Go → Python);
+  2.0.1 (PATCH, same day): prompts live in /src/techlatam_agent/prompts so the installed tool ships them
+- Modified principles: I. Test-First (fixtures path /testdata → /tests/fixtures);
+  VIII. Model-Agnostic and Server-Agnostic Core (paths /internal/... → /src/techlatam_agent/...)
+- Modified sections: Additional Constraints (language and toolchain, linting, MCP and provider SDKs, supply chain)
+- Added sections: none. Removed sections: none.
+- Templates: .specify/templates/* hold no language-specific rules; no change needed.
+- Synced docs: AGENTS.md, SETUP.md, docs/DECISIONS.md (2026-12-05 row).
+- Deferred TODOs: none.
+-->
 # TechLatam Agent Constitution
 
-An open-source, model-agnostic job-search agent written in Go that runs on the user's own computer and reads job data over MCP. It acts on the user's behalf on their machine, with their credentials and their money — so the principles below are written to bound what it may do without asking, not merely to describe good practice.
+An open-source, model-agnostic job-search agent written in Python that runs on the user's own computer and reads job data over MCP. It acts on the user's behalf on their machine, with their credentials and their money — so the principles below are written to bound what it may do without asking, not merely to describe good practice.
 
 Where this constitution and `AGENTS.md` or `docs/PRD.md` disagree, those documents are the source of truth and this constitution is the enforcement surface.
 
@@ -8,7 +20,7 @@ Where this constitution and `AGENTS.md` or `docs/PRD.md` disagree, those documen
 
 ### I. Test-First (NON-NEGOTIABLE)
 
-Tests are written or updated before the implementation. `make test`, `make lint` and `make eval` MUST pass before every commit, with zero warnings. Tests MUST NOT touch the network: server and model responses come from recorded fixtures under `/testdata`. `make eval-live` is the single exception, is run manually against the developer's own keys and spending limit, and never runs in CI.
+Tests are written or updated before the implementation. `make test`, `make lint` and `make eval` MUST pass before every commit, with zero warnings. Tests MUST NOT touch the network: server and model responses come from recorded fixtures under `/tests/fixtures`. `make eval-live` is the single exception, is run manually against the developer's own keys and spending limit, and never runs in CI.
 
 *Rationale: an agent that calls paid model APIs cannot have a test suite that costs money or flakes on someone else's uptime.*
 
@@ -50,7 +62,7 @@ API keys and tokens come only from environment variables or the OS keychain. The
 
 ### VIII. Model-Agnostic and Server-Agnostic Core
 
-The agent loop depends only on the `Model` interface and on the MCP client plus a `JobServer` interface. Provider SDKs and HTTP clients are imported only in `/internal/model/<provider>`; TechLatam-specific tool names, arguments and response handling live only in `/internal/servers/techlatam`. Tools and prompts are discovered from the server, not hardcoded outside the server adapter. Browser code lives only in `/internal/prefill`. Prompts are versioned files under `/prompts`, covered by the evals, never inlined in code.
+The agent loop depends only on the `Model` interface and on the MCP client plus a `JobServer` interface. Provider SDKs and HTTP clients are imported only in `/src/techlatam_agent/model/<provider>`; TechLatam-specific tool names, arguments and response handling live only in `/src/techlatam_agent/servers/techlatam`. Tools and prompts are discovered from the server, not hardcoded outside the server adapter. Browser code lives only in `/src/techlatam_agent/prefill`. Prompts are versioned files under `/src/techlatam_agent/prompts`, covered by the evals, never inlined in code.
 
 *Rationale: the project's claim to be model- and server-agnostic is only true if the compiler enforces it.*
 
@@ -62,11 +74,11 @@ Every run checks the per-run spending limit before each model call and stops cle
 
 ## Additional Constraints
 
-- **Language and toolchain:** Go, with the version pinned by the `toolchain` line in `go.mod`; tools pinned in the Makefile.
-- **Linting:** `.golangci.yml` (golangci-lint v2), matching the TechLatam server — goimports and golines at 120 columns; functions at most 50 lines; cyclomatic complexity at most 10 (revive) and 15 (gocyclo); cognitive complexity at most 15; no duplication; gosec.
-- **MCP:** the official MCP Go SDK.
+- **Language and toolchain:** Python 3.13, pinned in `.python-version`; `uv` for the environment, the lockfile and installs; dev tools pinned in `pyproject.toml` and locked in `uv.lock`.
+- **Linting:** `ruff` format and lint at 120 columns, McCabe complexity at most 10, import sorting, bugbear and bandit security rules, in the spirit of the TechLatam server's configuration; `mypy --strict`.
+- **MCP and providers:** the official `mcp`, `anthropic` and `ollama` Python SDKs.
 - **Pinned server contract:** TechLatam's schemas are pinned to a released version. Updating the pin is its own pull request, with the compatibility tests passing.
-- **Supply chain:** `go.sum` is committed; Dependabot covers Go modules and GitHub Actions.
+- **Supply chain:** `uv.lock` is committed; Dependabot covers uv and GitHub Actions; `pip-audit` or OSV-Scanner checks `uv.lock`.
 - **Prefill allowlist:** the domain allowlist lives in configuration, with one filler per application system.
 
 ## Development Workflow
@@ -88,4 +100,4 @@ Amendments are made through `/speckit-constitution` and merge as a pull request.
 
 Runtime development guidance lives in `AGENTS.md`; this constitution governs what that guidance may say.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29
+**Version**: 2.0.1 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-12-05

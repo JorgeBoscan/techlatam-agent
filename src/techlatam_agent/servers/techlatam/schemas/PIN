@@ -1,0 +1,3 @@
+TechLatam MCP contract, copied unchanged from github.com/JorgeBoscan/techlatam /schemas at commit
+4552126e ("Serve job location", 2026-12-05). The server has no release tag yet; the first tag replaces
+this commit pin in its own pull request, with the compatibility tests passing (AGENTS.md).

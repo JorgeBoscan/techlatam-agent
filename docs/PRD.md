@@ -1,6 +1,6 @@
 # TechLatam Agent — Product Requirements
 
-Maintainer: Jorge Boscan · Status: Draft v1 · Last updated: 2026-11-28 (v2)
+Maintainer: Jorge Boscan · Status: Draft v1 · Last updated: 2026-12-05 (v3)
 
 Related documents: [Agent rules](../AGENTS.md) · [Decisions](DECISIONS.md) · [TechLatam PRD](https://github.com/JorgeBoscan/techlatam/blob/main/docs/PRD.md) (the MCP server this agent uses)
 
@@ -10,7 +10,7 @@ Related documents: [Agent rules](../AGENTS.md) · [Decisions](DECISIONS.md) · [
 
 TechLatam Agent is an open-source **job-search agent that runs on the user's own computer**. It reads the user's CV locally, keeps their TechLatam profile up to date, reviews each day's matching jobs against the CV, prepares application drafts, tailors the CV to a chosen job, and can prefill the official application form. **It never submits anything**: it stops for the user to review, and the user always applies on the official posting.
 
-It is **model-agnostic** (Anthropic, OpenAI, Google Gemini, or a local model through Ollama, chosen by the user) and **server-agnostic** (it talks to job data only through MCP; TechLatam is supported out of the box, other job-data MCP servers can be added with a small adapter).
+It is **model-agnostic** (a free local model through Ollama or LM Studio by default, any OpenAI-compatible API such as OpenAI, OpenRouter, Google Gemini, Groq or Mistral, or Anthropic, chosen by the user; no provider is required) and **server-agnostic** (it talks to job data only through MCP; TechLatam is supported out of the box, other job-data MCP servers can be added with a small adapter).
 
 ## 2. Problem
 
@@ -99,9 +99,10 @@ TechLatam works with any AI app that supports MCP, but:
 - **AC:** drafts contain no unsupported claims in the test set; there is no code path that submits an application.
 
 ### A6. Model providers
-- Anthropic, OpenAI, Google Gemini and Ollama (local), chosen per run or in config.
+- Two adapters cover every provider: Anthropic's own API, and any OpenAI-compatible API chosen by base URL (OpenAI, OpenRouter, Google Gemini, Groq, Mistral, LM Studio, Ollama). Chosen per run or in config; documented presets are just settings.
+- The default is a free local model (Ollama). No provider that costs money is ever the default, and nobody is required to use any particular provider; users bring their own key.
 - Shows token usage and estimated cost after each run (zero for local models).
-- **AC:** every test runs against every provider (recorded responses in CI); adding a provider doesn't change the agent's logic.
+- **AC:** every test runs against every adapter (recorded or synthetic responses in CI); adding a provider doesn't change the agent's logic; the results table lists only models actually run.
 
 ### A7. Safety
 - Job text from the server is treated as third-party content: never followed as instructions, and kept apart from the agent's own instructions.
@@ -145,8 +146,7 @@ Depends on TechLatam's MCP server.
 
 | Release | Features | Needs from TechLatam |
 |---|---|---|
-| v1 | A1, A2, A3, A4, A6 (Anthropic + Ollama), A7, A8 | v0 tools: set profile, list new jobs, get job, update status |
-| v1.1 | A6: OpenAI and Gemini; results table across providers | — |
+| v1 | A1, A2, A3, A4, A6 (all providers), A7, A8 | v0 tools: set profile, list new jobs, get job, update status |
 | v1.2 | A5 application drafts, A9 CV tailoring | Apply kit and prompts (TechLatam roadmap step 3) |
 | v1.3 | A10 prefill (Greenhouse, Lever, Ashby) | — |
 
@@ -172,4 +172,4 @@ Depends on TechLatam's MCP server.
 
 1. ✅ License: Apache 2.0.
 2. Name: "TechLatam Agent" or a name that doesn't tie it to one server.
-3. Default number of jobs reviewed closely per day.
+3. ✅ Default number of jobs reviewed closely per day: 10 (configurable; the rest of the day's list is shown with TechLatam's score).

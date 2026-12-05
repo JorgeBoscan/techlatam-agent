@@ -1,0 +1,7 @@
+{
+ "provider": "anthropic",
+ "model": "claude-sonnet-5-5",
+ "base_url": "",
+ "recorded": "2026-12-05",
+ "synthetic": true
+}

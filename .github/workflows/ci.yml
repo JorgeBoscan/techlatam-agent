@@ -1,0 +1,61 @@
+name: CI
+
+# Manual only (2026-12-05): the repository is private until launch, with 2,000
+# Actions minutes a month. Local runs of make lint, make test and make eval are
+# the gate (AGENTS.md "CI checks"). Start a run by hand with:
+#   gh workflow run ci.yml --ref <branch>
+# At launch (repository public): restore `push: branches: [main]` and
+# `pull_request:`, and set the OSV job's upload-sarif back to true.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: make lint
+      - run: make test
+      - run: make eval
+      - name: README results table matches committed eval results
+        run: |
+          make results
+          git diff --exit-code -- README.md eval-results/
+          test -z "$(git status --porcelain -- README.md eval-results/)"
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pip-audit
+
+  osv-scanner:
+    # The reusable workflow uploads SARIF, so this job needs more than contents: read.
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      scan-args: --lockfile=uv.lock
+      # Code Scanning needs paid Advanced Security on a private repository; true again at launch.
+      upload-sarif: false

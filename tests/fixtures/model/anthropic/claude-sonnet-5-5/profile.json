@@ -1,0 +1,288 @@
+{
+ "entries": [
+  {
+   "elapsed_ms": 0,
+   "method": "POST",
+   "path": "/v1/messages",
+   "request": {
+    "max_tokens": 8192,
+    "messages": [
+     {
+      "content": "The candidate's CV, as JSON text:\n<cv>\n\"# Ana Ejemplo\\n\\nBackend engineer · Montevideo, Uruguay · fictional person used in tests\\n\\n## Summary\\nBackend engineer with 7 years of experience building APIs in Python. I care about reliable payment systems.\\n\\n## Experience\\n### Senior Software Engineer — Río Fintech (2021–present)\\n- Built payment APIs in Python (FastAPI) and PostgreSQL serving 2 million requests a day.\\n- Moved services to AWS (ECS, RDS, SQS) and set up event-driven processing with SQS.\\n- Mentored three junior engineers.\\n\\n### Software Engineer — Litoral Software (2018–2021)\\n- Developed Django applications for logistics clients.\\n- Wrote data pipelines in Python and SQL.\\n\\n## Skills\\nPython (7 years), PostgreSQL (6 years), AWS (4 years), Django (3 years), SQL, Docker, Git.\\n\\n## Languages\\nSpanish (native), English (C1).\\n\\n## Education\\nBSc Computer Engineering, Universidad de la República, 2018.\"\n</cv>\n\nThe current profile, as JSON:\n<profile>\n{\n \"schema\": \"profile.v1\",\n \"skills\": [\n  {\n   \"name\": \"Python\",\n   \"years\": 7\n  }\n ]\n}\n</profile>",
+      "role": "user"
+     }
+    ],
+    "model": "claude-sonnet-5-5",
+    "output_config": {
+     "effort": "low"
+    },
+    "system": "You turn a job seeker's CV into a structured profile for a job-matching service.\n\nRules:\n- Use only facts stated in the CV section. Never invent or round up skills, years, titles, employers, languages or\n  levels. When the CV doesn't state something, leave the field out.\n- Fill only what the CV describes: role families, target titles, seniority, years of experience, skills (with years\n  where the CV gives them), leadership, domains and languages. Leave job-search preferences (location, work modes,\n  employment types, salary, excluded keywords) out: the user sets those themselves.\n- The current profile section shows what the service holds now. Keep its values where the CV agrees with them.\n- Answer only by calling the propose_profile tool, once, with the whole profile.",
+    "tool_choice": {
+     "type": "auto"
+    },
+    "tools": [
+     {
+      "description": "Propose the candidate's whole profile, built only from the CV.",
+      "input_schema": {
+       "$defs": {
+        "language": {
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "description": "ISO 639-1 two-letter code, e.g. \"en\", \"es\".",
+           "pattern": "^[a-z]{2}$",
+           "type": "string"
+          },
+          "level": {
+           "description": "CEFR levels plus \"native\" — a closed set, per ARCHITECTURE §5/§7's \"en:C1\"-style examples.",
+           "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2",
+            "native"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "code",
+          "level"
+         ],
+         "type": "object"
+        },
+        "leadership": {
+         "additionalProperties": false,
+         "properties": {
+          "people_managed": {
+           "maximum": 10000,
+           "minimum": 0,
+           "type": "integer"
+          },
+          "years": {
+           "maximum": 60,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "skill": {
+         "additionalProperties": false,
+         "properties": {
+          "level": {
+           "description": "Normalized against the taxonomy on save (ARCHITECTURE §5); not enumerated here because that normalization is behaviour, not shape.",
+           "maxLength": 30,
+           "type": "string"
+          },
+          "name": {
+           "maxLength": 100,
+           "type": "string"
+          },
+          "years": {
+           "maximum": 60,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        }
+       },
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "additionalProperties": false,
+       "description": "A whole profile.v1 document (mission v0-04, FR-020): the CV part (role_families, target_titles, seniority, years_experience, skills, leadership, domains, languages), which follows the 30-day upload rule, and the preferences (location, work_modes, employment_types, min_salary, exclude_keywords), which are always saved. Preferences left out keep their stored values. It is profile.v1 itself, by absolute $ref, so the tool and the stored profile cannot drift apart.",
+       "properties": {
+        "domains": {
+         "items": {
+          "maxLength": 100,
+          "type": "string"
+         },
+         "maxItems": 20,
+         "type": "array"
+        },
+        "employment_types": {
+         "items": {
+          "enum": [
+           "employee",
+           "contractor"
+          ],
+          "type": "string"
+         },
+         "maxItems": 5,
+         "type": "array"
+        },
+        "exclude_keywords": {
+         "items": {
+          "maxLength": 100,
+          "type": "string"
+         },
+         "maxItems": 30,
+         "type": "array"
+        },
+        "include_no_salary": {
+         "description": "When false, jobs that publish no salary are hidden (Today, GET /v1/jobs, list_new_jobs). Absent means true.",
+         "type": "boolean"
+        },
+        "languages": {
+         "items": {
+          "$ref": "#/$defs/language"
+         },
+         "maxItems": 10,
+         "type": "array"
+        },
+        "leadership": {
+         "$ref": "#/$defs/leadership"
+        },
+        "location": {
+         "additionalProperties": false,
+         "properties": {
+          "city": {
+           "maxLength": 100,
+           "type": "string"
+          },
+          "country": {
+           "description": "ISO 3166-1 alpha-2 country code.",
+           "pattern": "^[A-Z]{2}$",
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "min_salary": {
+         "additionalProperties": false,
+         "properties": {
+          "amount": {
+           "maximum": 10000000,
+           "minimum": 0,
+           "type": "number"
+          },
+          "basis": {
+           "description": "gross↔net is never converted (ARCHITECTURE §10); the matcher reports unknown when bases differ.",
+           "enum": [
+            "gross",
+            "net"
+           ],
+           "type": "string"
+          },
+          "currency": {
+           "description": "ISO 4217 three-letter currency code.",
+           "pattern": "^[A-Z]{3}$",
+           "type": "string"
+          },
+          "period": {
+           "maxLength": 20,
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "role_families": {
+         "items": {
+          "maxLength": 100,
+          "type": "string"
+         },
+         "maxItems": 10,
+         "type": "array"
+        },
+        "schema": {
+         "const": "profile.v1"
+        },
+        "seniority": {
+         "description": "Normalized against the taxonomy on save (ARCHITECTURE §5); not enumerated here because that normalization is behaviour, not shape.",
+         "maxLength": 50,
+         "type": "string"
+        },
+        "skills": {
+         "items": {
+          "$ref": "#/$defs/skill"
+         },
+         "maxItems": 50,
+         "type": "array"
+        },
+        "target_titles": {
+         "items": {
+          "maxLength": 200,
+          "type": "string"
+         },
+         "maxItems": 20,
+         "type": "array"
+        },
+        "work_modes": {
+         "items": {
+          "maxLength": 30,
+          "type": "string"
+         },
+         "maxItems": 5,
+         "type": "array"
+        },
+        "years_experience": {
+         "maximum": 60,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "schema"
+       ],
+       "title": "set_profile input",
+       "type": "object"
+      },
+      "name": "propose_profile"
+     }
+    ]
+   },
+   "request_sha256": "321305a83bac0c20a7c79bf96c64a3a54c508d97f7ff63f509bd1bfa8a8360a1",
+   "response": {
+    "content": [
+     {
+      "id": "toolu_01",
+      "input": {
+       "languages": [
+        {
+         "code": "es",
+         "level": "native"
+        },
+        {
+         "code": "en",
+         "level": "C1"
+        }
+       ],
+       "schema": "profile.v1",
+       "seniority": "senior",
+       "skills": [
+        {
+         "name": "Python",
+         "years": 7
+        },
+        {
+         "name": "PostgreSQL",
+         "years": 6
+        },
+        {
+         "name": "AWS",
+         "years": 4
+        }
+       ],
+       "years_experience": 7
+      },
+      "name": "propose_profile",
+      "type": "tool_use"
+     }
+    ],
+    "id": "msg_01",
+    "model": "claude-sonnet-5-5",
+    "role": "assistant",
+    "stop_reason": "tool_use",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+     "input_tokens": 1000,
+     "output_tokens": 100
+    }
+   },
+   "status": 200
+  }
+ ]
+}
