@@ -12,7 +12,7 @@ cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) |
 case "$cmd" in *'|'*|*'&'*|*';'*|*'>'*|*'<'*|*'$('*|*'`'*) echo '{}'; exit 0;; esac
 
 # Never rewrite tests or linters.
-if [[ "$cmd" =~ ^(make|go\ test|go\ tool|gotestsum|golangci-lint|govulncheck|osv-scanner|gitleaks) ]]; then
+if [[ "$cmd" =~ ^(make|uv\ run|pytest|ruff|mypy|pip-audit|osv-scanner|gitleaks) ]]; then
   echo '{}'; exit 0
 fi
 
