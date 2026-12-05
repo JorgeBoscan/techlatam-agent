@@ -85,6 +85,19 @@ async def test_review_with_no_jobs_makes_no_model_call(fake: FakeTechLatam, tmp_
     script, console = Script("openai", []), Console()
     assert await run(fake, script, console, conf(tmp_path), "review") == 0
     assert "No new jobs today." in console.text and not script.requests
+    assert not (tmp_path / "reports").exists()  # contracts/cli.md: no jobs, no report
+
+
+@pytest.mark.anyio
+async def test_jobs_that_triage_could_not_name_are_skipped_and_counted(fake: FakeTechLatam, tmp_path: Path) -> None:
+    long_id = "a" * 65
+    fake.jobs[0]["id"] = long_id
+    script, console = Script("openai", [fit()]), Console()
+    assert await run(fake, script, console, conf(tmp_path, close_look=1), "review") == 0
+    report = next((tmp_path / "reports").glob("*.md")).read_text()
+    assert long_id[:64] not in report and "Quetzal Payments" not in report
+    assert report.count("<!-- job: ") == 4 and "Skipped: 1" in report
+    assert "skipped: 1" in console.text
 
 
 @pytest.mark.anyio

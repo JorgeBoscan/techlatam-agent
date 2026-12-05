@@ -51,6 +51,8 @@ class Reply:
 class Model(Protocol):
     provider: str
     name: str
+    # Input tokens the provider adds to every call that offers tools (its own tool-use system prompt).
+    tool_overhead_tokens: int
 
     async def complete(
         self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec], max_tokens: int

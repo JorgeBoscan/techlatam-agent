@@ -85,6 +85,15 @@ def test_facts_need_a_quote_from_the_cv_or_profile() -> None:
     assert not facts.supported("thon (7", known.replace("python", "jython"))
 
 
+def test_short_evidence_matches_only_the_same_word_in_the_same_case() -> None:
+    known = facts.corpus("Led the team. We moved on to go-live two years ago. IT support.", {})
+    assert not facts.supported("Go", known)  # "go-live" and "ago" are not the language
+    assert not facts.supported("it", known)  # "IT" is not "it"
+    assert facts.supported("IT", known)
+    assert facts.supported("Go", facts.corpus("Skills: Go, Rust.", {}))
+    assert facts.supported("led THE team", known)  # longer quotes still ignore case
+
+
 def test_confirm_defaults_to_no_without_a_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
     assert confirm.ask("Send?") is False

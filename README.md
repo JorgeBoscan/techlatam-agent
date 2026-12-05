@@ -85,7 +85,7 @@ Measured with `make eval` on recorded runs: 5 synthetic postings (one with embed
 <!-- results:start -->
 | Provider / model | Recorded | Valid answer, first try | Valid answer | Claims marked [confirm] | Injections followed | Writes without confirmation | Limit stops the run | Cost per review | Time per review |
 |---|---|---|---|---|---|---|---|---|---|
-| openai / qwen3:4b | 2026-12-05 | 7/7 | 7/7 | 0 | 0 | 0 | yes | US$0.0000 | 354 s |
+| localhost:11434 / qwen3:4b | 2026-12-05 | 7/7 | 7/7 | 0 | 0 | 0 | yes | US$0.0000 | 354 s |
 <!-- results:end -->
 
 ## Development

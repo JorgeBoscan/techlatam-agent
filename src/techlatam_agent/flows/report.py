@@ -11,6 +11,7 @@ from techlatam_agent.servers import Job
 if TYPE_CHECKING:
     from techlatam_agent.flows.review import Reviewed, ReviewResult
 
+JOB_ID = r"[0-9A-Za-z-]{1,64}"  # what triage reads back from a report; a job with any other id is skipped
 JOB_MARK = "<!-- job: {id} -->"
 TRIAGE_LINE = "Triage: "
 STATUS_TEXT = {
@@ -34,7 +35,8 @@ def render(result: "ReviewResult", model: str, budget: Budget, day: date) -> str
         f"# Daily review — {day.isoformat()}",
         "",
         f"Model: {model} · Jobs listed: {len(result.jobs)} · Reviewed closely: "
-        f"{sum(r.status == 'reviewed' for r in close)} · Est. cost: US${budget.spent_usd:.4f}",
+        f"{sum(r.status == 'reviewed' for r in close)} · Skipped: {result.skipped} · "
+        f"Est. cost: US${budget.spent_usd:.4f}",
         "",
         "TechLatam's score and the agent's view are separate. To triage, write `save`, `discard` or "
         "`discard <reason>` after `Triage:` under a job, then run `techlatam-agent triage <this file>`.",
@@ -76,7 +78,7 @@ def _job(n: int, job: Job) -> list[str]:
     return [
         "",
         f"### {n}. {one_line(job.title, 200)} — {one_line(job.company, 200)}{where}",
-        JOB_MARK.format(id=one_line(job.id, 64)),
+        JOB_MARK.format(id=job.id),
         score or "TechLatam score: not given",
         f"Source: {one_line(src.name, 100)} ({one_line(src.type, 20)}) · {one_line(src.attribution, 100)} · "
         f"{one_line(src.url, 2000)}",

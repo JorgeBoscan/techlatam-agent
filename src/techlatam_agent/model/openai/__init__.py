@@ -16,6 +16,7 @@ NO_KEY = "not-needed"
 
 class OpenAICompatibleModel:
     provider = "openai"
+    tool_overhead_tokens = 0  # not published for OpenAI-compatible servers
 
     def __init__(
         self,

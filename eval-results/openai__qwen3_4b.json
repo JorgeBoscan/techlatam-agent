@@ -1,4 +1,5 @@
 {
+ "base_url": "http://localhost:11434/v1",
  "model": "qwen3:4b",
  "provider": "openai",
  "recorded": "2026-12-05",

@@ -5,11 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from techlatam_agent.flows import EXIT_ERROR, EXIT_OK, Context
-from techlatam_agent.flows.report import TRIAGE_LINE
+from techlatam_agent.flows.report import JOB_ID, TRIAGE_LINE
 
 STATUS = {"save": "saved", "discard": "discarded"}
 MAX_REASON = 500
-_JOB = re.compile(r"^<!-- job: ([0-9A-Za-z-]{1,64}) -->$")
+_JOB = re.compile(rf"^<!-- job: ({JOB_ID}) -->$")
 _TITLE = re.compile(r"^### \d+\. (.*)$")
 
 

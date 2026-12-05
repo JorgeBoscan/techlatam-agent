@@ -1,5 +1,6 @@
 """`review`: today's new jobs, a closer look at the top ones against the CV, and a Markdown report (A3)."""
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
@@ -61,6 +62,7 @@ class Reviewed:
 @dataclass
 class ReviewResult:
     jobs: list[Reviewed]
+    skipped: int = 0  # jobs whose id the report can't carry (report.JOB_ID), so triage could never name them
     stopped_by_limit: bool = False
     limit_message: str = ""
 
@@ -71,13 +73,15 @@ async def run(ctx: Context) -> int:
         return EXIT_ERROR
     cv_text = cv.read(ctx.cfg.cv_path, ctx.cfg.cv_max_mb)
     result = await review(ctx, cv_text)
-    if not result.jobs:
+    if not result.jobs and not result.skipped:
         ctx.say("No new jobs today.")
         return EXIT_OK
     model = f"{ctx.cfg.provider}/{ctx.cfg.model}"
     path = report.write(ctx.cfg.output_dir, date.today(), report.render(result, model, ctx.budget, date.today()))
     reviewed = sum(r.status == "reviewed" for r in result.jobs)
-    ctx.say(f"Jobs listed: {len(result.jobs)} · reviewed closely: {reviewed} · report: {path}")
+    ctx.say(
+        f"Jobs listed: {len(result.jobs)} · reviewed closely: {reviewed} · skipped: {result.skipped} · report: {path}"
+    )
     if result.stopped_by_limit:
         ctx.say(result.limit_message)
     ctx.say(ctx.budget.summary())
@@ -87,8 +91,9 @@ async def run(ctx: Context) -> int:
 async def review(ctx: Context, cv_text: str) -> ReviewResult:
     """Lists today's jobs and assesses the top `close_look`. No model call when there are no jobs."""
     state = await ctx.server.profile()
-    jobs = await ctx.server.new_jobs(ctx.cfg.list_limit)
-    result = ReviewResult([Reviewed(j, "listed") for j in jobs])
+    listed = await ctx.server.new_jobs(ctx.cfg.list_limit)
+    jobs = [j for j in listed if re.fullmatch(report.JOB_ID, j.id)]
+    result = ReviewResult([Reviewed(j, "listed") for j in jobs], skipped=len(listed) - len(jobs))
     if not jobs or ctx.cfg.close_look == 0:
         return result
     _, system = prompts.load("review")

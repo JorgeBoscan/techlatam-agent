@@ -46,11 +46,11 @@ System prompts are files under `src/techlatam_agent/prompts/` and hold no job te
 
 ## 5. Facts-only fit notes
 
-`record_fit.met[]` items carry `evidence`, a verbatim quote. `facts.verify()` normalises it and looks for it in the CV text and the profile's values. Items not found are rendered as `[confirm] <requirement>` and counted as unsupported claims by the evals.
+`record_fit.met[]` items carry `evidence`, a verbatim quote. `facts.verify()` normalises it and looks for it in the CV text and the profile's values. Matching ignores case, except for evidence of two characters or fewer ("Go", "IT"), which must match a whole word in the same case. Items not found are rendered as `[confirm] <requirement>` and counted as unsupported claims by the evals.
 
 ## 6. Spending limit and cost
 
-`Budget` holds the limit, what has been spent, and the model's prices (from `defaults.toml`, overridable in config). Worst case per call = input chars ÷ 3 × input price + `max_tokens` × output price. Actual cost is added from the usage the provider reports. A model served on `localhost` is priced at 0. A remote model without a price is refused before the run starts.
+`Budget` holds the limit, what has been spent, and the model's prices (from `defaults.toml`, overridable in config). Worst case per call = (input chars ÷ 3 + the adapter's `tool_overhead_tokens`) × input price + `max_tokens` × output price. `tool_overhead_tokens` is the provider's own tool-use system prompt: 346 for Anthropic, 0 for OpenAI-compatible servers (not published). Actual cost is added from the usage the provider reports. A model served on `localhost` is priced at 0. A remote model without a price is refused before the run starts.
 
 ## 7. Server adapter and contract pin
 
@@ -60,7 +60,7 @@ System prompts are files under `src/techlatam_agent/prompts/` and hold no job te
 
 - `tests/conftest.py` blocks sockets. The fake MCP server (`tests/fake_server.py`) serves the recorded tool definitions and synthetic jobs over the SDK's in-memory transport, and records every call.
 - Model adapters take an httpx2 transport. A `Cassette` (`model/recording.py`) replays `tests/fixtures/model/<provider>/<model>/<scenario>.json`, matched in order by request hash, or records it (`make eval-live`) with no headers.
-- `evals/` runs every scenario (profile, review, injection, limit, triage) for every recorded provider/model and writes `eval-results/*.json`. `make results` rewrites the README table between markers; a test fails if they differ. Recordings made from synthetic responses (`meta.json` `synthetic: true`, used for Anthropic) check the adapter but never appear in the table.
+- `evals/` runs every scenario (profile, review, injection, limit, triage) for every recorded provider/model and writes `eval-results/*.json`. `make results` rewrites the README table between markers; a test fails if they differ. OpenAI-compatible rows are labelled by the base URL's host (`localhost:11434 / qwen3:4b`). Recordings made from synthetic responses (`meta.json` `synthetic: true`, used for Anthropic) check the adapter but never appear in the table.
 
 ## 9. Files the agent writes
 
@@ -68,4 +68,4 @@ Only `output.dir` reports (`reports/YYYY-MM-DD.md`, then `-2`, `-3`…; never ov
 
 ## 10. Report safety
 
-The report never shows posting text other than title, company and location. All third-party and model text is rendered as single lines with HTML comments broken, so it can't fake a `<!-- job: … -->` marker or a `Triage:` line.
+The report never shows posting text other than title, company and location. All third-party and model text is rendered as single lines with HTML comments broken, so it can't fake a `<!-- job: … -->` marker or a `Triage:` line. A job whose id triage could not read back (`report.JOB_ID`: 1–64 letters, digits or `-`) is left out of the report and counted as skipped, never truncated.

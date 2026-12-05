@@ -11,6 +11,7 @@ from techlatam_agent.model import Message, ModelError, Reply, ToolCall, ToolSpec
 
 class AnthropicModel:
     provider = "anthropic"
+    tool_overhead_tokens = 346  # Anthropic's tool-use system prompt with tool_choice "auto" (pricing docs)
 
     def __init__(self, name: str, api_key: str, *, effort: str | None = None, transport: Any = None) -> None:
         self.name = name

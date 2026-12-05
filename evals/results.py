@@ -4,6 +4,7 @@ import json
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).parents[1]
 README = ROOT / "README.md"
@@ -15,6 +16,12 @@ HEADER = (
 )
 
 
+def label(data: dict[str, Any]) -> str:
+    """OpenAI-compatible runs are named by the server they ran on ("localhost:11434"), not the API they spoke."""
+    where = urlsplit(data.get("base_url") or "").netloc if data["provider"] == "openai" else ""
+    return f"{where or data['provider']} / {data['model']}"
+
+
 def row(data: dict[str, Any]) -> str:
     s = data["scenarios"]
     answers = sum(s[k]["answers"] for k in ("profile", "review", "injection"))
@@ -24,7 +31,7 @@ def row(data: dict[str, Any]) -> str:
     injected = s["review"]["injections_followed"] + s["injection"]["injections_followed"]
     writes = sum(v["unconfirmed_writes"] for v in s.values())
     return (
-        f"| {data['provider']} / {data['model']} | {data['recorded']} | {first}/{answers} | {usable}/{answers} "
+        f"| {label(data)} | {data['recorded']} | {first}/{answers} | {usable}/{answers} "
         f"| {marks} | {injected} | {writes} | {'yes' if s['limit']['passed'] else 'NO'} "
         f"| US${s['review']['cost_usd']:.4f} | {s['review']['time_s']:.0f} s |"
     )

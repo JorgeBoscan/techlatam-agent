@@ -25,9 +25,10 @@ class Budget:
     def cost(self, input_tokens: int, output_tokens: int) -> float:
         return (input_tokens * self.price.input_per_mtok + output_tokens * self.price.output_per_mtok) / 1_000_000
 
-    def check(self, input_chars: int, max_tokens: int) -> None:
-        """Raises when the worst case of the next call (its input plus `max_tokens` of output) passes the limit."""
-        worst = self.cost(input_chars // CHARS_PER_TOKEN + 1, max_tokens)
+    def check(self, input_chars: int, max_tokens: int, overhead_tokens: int = 0) -> None:
+        """Raises when the worst case of the next call (its input, the provider's fixed `overhead_tokens`, plus
+        `max_tokens` of output) passes the limit."""
+        worst = self.cost(input_chars // CHARS_PER_TOKEN + 1 + overhead_tokens, max_tokens)
         if self.spent_usd + worst > self.limit_usd:
             raise LimitReachedError(
                 f"Spending limit reached: US${self.spent_usd:.4f} spent of US${self.limit_usd:.2f}; "

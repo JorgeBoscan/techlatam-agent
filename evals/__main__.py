@@ -63,6 +63,7 @@ def write_results(meta: dict[str, Any], scores: dict[str, Score]) -> None:
     data = {
         "provider": meta["provider"],
         "model": meta["model"],
+        "base_url": meta.get("base_url", ""),
         "recorded": meta["recorded"],
         "scenarios": {k: scenarios.as_dict(v) for k, v in scores.items()},
     }

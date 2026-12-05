@@ -34,7 +34,7 @@ async def run(model: Model, budget: Budget, system: str, user: str, tool: ToolSp
     problems: list[str] = []
     fixed_chars = len(system) + len(json.dumps(tool.input_schema)) + len(tool.description)
     for turn in range(1, max_turns + 1):
-        budget.check(fixed_chars + sum(_chars(m) for m in messages), max_tokens)
+        budget.check(fixed_chars + sum(_chars(m) for m in messages), max_tokens, model.tool_overhead_tokens)
         reply = await model.complete(system, messages, [tool], max_tokens)
         budget.add(reply.usage)
         messages.append(reply.message)
