@@ -101,7 +101,7 @@ Run `make fmt`, `make lint` and `make test` before every commit.
 
 ### Data and migrations
 - Database migrations are backward compatible (expand, then contract); never edit a migration after it's merged; destructive changes need two releases and the maintainer's approval.
-- When work runs in parallel, only one branch at a time changes migrations, and only one changes infrastructure code.
+- Branches running in parallel may each add migrations. Before one merges, it takes the latest main, renumbers its own unmerged migrations to follow main's last one, regenerates the code built from the schema, and passes the migrations-from-zero and full test checks; its PR says so. If two branches change the same table, the one that merges second adapts. Only one branch at a time changes infrastructure code.
 
 ### Worktrees
 - Each feature, or each work package running in parallel, works in its own git worktree, never directly on `main`. If the project's spec tool creates worktrees, use those; otherwise: `git worktree add .worktrees/<branch> -b <branch> origin/main` (`.worktrees/` is git-ignored).
