@@ -2,6 +2,6 @@
  "provider": "openai",
  "model": "qwen3:4b",
  "base_url": "http://localhost:11434/v1",
- "recorded": "2026-12-05",
+ "recorded": "2026-12-10",
  "synthetic": false
 }

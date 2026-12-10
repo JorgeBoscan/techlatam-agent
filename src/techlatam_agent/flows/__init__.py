@@ -21,6 +21,7 @@ class Context:
     build_model: Callable[[], Model]
     say: Callable[[str], None] = print
     ask: Callable[[str], bool] = confirm.ask
+    ask_text: Callable[[str], str] = confirm.ask_text
     budget: Budget = field(init=False)
 
     def __post_init__(self) -> None:

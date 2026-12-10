@@ -51,6 +51,7 @@ FIT: dict[str, Any] = {
 }
 PROFILE: dict[str, Any] = {
     "schema": "profile.v1",
+    "target_titles": ["Backend Engineer"],
     "seniority": "senior",
     "years_experience": 7,
     "skills": [{"name": "Python", "years": 7}, {"name": "PostgreSQL", "years": 6}, {"name": "AWS", "years": 4}],

@@ -1,3 +1,5 @@
 TechLatam MCP contract, copied unchanged from github.com/JorgeBoscan/techlatam /schemas at commit
 4552126e ("Serve job location", 2026-12-05). The server has no release tag yet; the first tag replaces
 this commit pin in its own pull request, with the compatibility tests passing (AGENTS.md).
+Exceptions (2026-12-10): profile.v1.json from techlatam main f74f85c0 (the 20-code country enum) and
+mcp/set_profile.input.json from techlatam v0-36 af3142a (x-required-profile).

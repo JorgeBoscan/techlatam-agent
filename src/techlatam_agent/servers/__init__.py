@@ -13,6 +13,15 @@ class NoProfileError(ServerError):
     """The user has no profile on the server yet."""
 
 
+class IncompleteProfileError(ServerError):
+    """The server refused a profile that lacks required fields, named as JSON pointers (e.g. /location/country)."""
+
+    def __init__(self, fields: list[str]) -> None:
+        names = ", ".join(f.strip("/").replace("/", ".") for f in fields)
+        super().__init__(f"The job server needs these profile fields: {names}.")
+        self.fields = fields
+
+
 @dataclass(frozen=True)
 class Source:
     name: str

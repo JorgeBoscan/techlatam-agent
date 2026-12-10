@@ -29,7 +29,7 @@ cli ─► flows/{check,profile,review,triage}
 | `servers/techlatam` | TechLatam tool names, arguments, response shapes |
 | everything else | none of the above; no `requests`, `urllib.request` or `socket` |
 
-The core depends on two protocols: `Model.complete(system, messages, tools, max_tokens) -> Reply` and `JobServer` (`tools()`, `profile_prompt()`, `profile()`, `profile_schema()`, `set_profile()`, `new_jobs(limit)`, `set_status()`).
+The core depends on two protocols: `Model.complete(system, messages, tools, max_tokens) -> Reply` and `JobServer` (`tools()`, `profile_prompt()`, `profile()`, `profile_schema()`, `set_profile()`, `new_jobs(limit)`, `set_status()`). Flows talk to the user through `Context.say`, `ask` (yes/no) and `ask_text` (one line); in `profile`, `flows/profile_fields.py` asks for the fields the CV can't give, driven by the server schema's `x-required-profile` and the `[profile.fields]` config.
 
 ## 3. The loop and why the model has no server tools
 
@@ -54,7 +54,7 @@ System prompts are files under `src/techlatam_agent/prompts/` and hold no job te
 
 ## 7. Server adapter and contract pin
 
-`servers/techlatam` maps the protocol to `get_profile`, `set_profile`, `list_new_jobs`, `update_job_status`. A job without a complete `source` is dropped. The tool schemas are pinned in `servers/techlatam/schemas/` (`PIN` names the TechLatam commit until a release tag exists). Compatibility tests compare the recorded `tools/list` (`tests/fixtures/techlatam/tools.json`) and the synthetic job fixtures with the pin. At run time the profile is validated against the live advertised schema.
+`servers/techlatam` maps the protocol to `get_profile`, `set_profile`, `list_new_jobs`, `update_job_status`. A job without a complete `source` is dropped. The tool schemas are pinned in `servers/techlatam/schemas/` (`PIN` names the TechLatam commit until a release tag exists). Compatibility tests compare the recorded `tools/list` (`tests/fixtures/techlatam/tools.json`) and the synthetic job fixtures with the pin. At run time the profile is validated against the live advertised schema. `set_profile`'s refusal "The profile is missing required fields: a.b, c" becomes `IncompleteProfileError` with the fields as JSON pointers.
 
 ## 8. Tests and evals
 

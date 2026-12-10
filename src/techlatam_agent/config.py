@@ -46,6 +46,8 @@ class Config:
     cv_max_mb: float
     cv_path: Path | None
     prices: dict[str, Price] = field(default_factory=dict)
+    # How `profile` asks for a field, by JSON pointer: label, choices, user (never from the model), optional.
+    profile_fields: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def price(self) -> Price:
         """The price of the chosen model. A cloud model without one can't be run: the limit couldn't be enforced."""
@@ -156,6 +158,7 @@ def _build(data: dict[str, Any], overrides: dict[str, Any]) -> Config:
                 name: Price(float(p["input_per_mtok"]), float(p["output_per_mtok"]))
                 for name, p in data["prices"].items()
             },
+            profile_fields=dict(data["profile"]["fields"]),
         )
     except (KeyError, TypeError, ValueError) as err:
         raise ConfigError(f"A config setting is missing or has the wrong type: {err}") from None

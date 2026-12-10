@@ -78,8 +78,9 @@ TechLatam works with any AI app that supports MCP, but:
 - Reads a local CV (PDF, DOCX, Markdown or plain text).
 - Builds a profile in TechLatam's profile format, using the server's profile prompt when it offers one.
 - Shows the profile, and the differences from the current one, before sending; sends only after confirmation.
-- Respects TechLatam's 30-day limit: shows the next allowed date and doesn't retry.
-- **AC:** the profile validates against the server's schema; nothing is sent without confirmation; the CV file is never uploaded to TechLatam.
+- Asks the user in the terminal for each field the server requires (its `x-required-profile`) that the CV and the stored profile don't give: country of residence (never inferred from the CV), work modes, and any missing target title, skill or language. Then offers the optional preferences (employment types, minimum salary, excluded keywords), each skippable. When the server still names missing fields, asks for them and confirms again.
+- Respects TechLatam's 30-day limit: shows the next allowed date and doesn't retry. A stored profile missing a required field doesn't wait for the limit: the server accepts the save that completes it.
+- **AC:** the profile validates against the server's schema and holds its required set; nothing is sent without confirmation; the CV file is never uploaded to TechLatam.
 
 ### A3. Daily review
 - Gets today's new jobs, then looks closer at the top ones (configurable, e.g., 10) against the CV.

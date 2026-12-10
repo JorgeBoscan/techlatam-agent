@@ -8,11 +8,13 @@ import jsonschema
 import pytest
 from referencing import Registry, Resource
 
-from techlatam_agent.servers import ServerError
+from techlatam_agent import config
+from techlatam_agent.servers import IncompleteProfileError, ServerError
 from techlatam_agent.servers.techlatam import TechLatam
 from tests.conftest import in_memory
-from tests.fake_server import FakeTechLatam, load_jobs, load_tools
+from tests.fake_server import PROFILE, FakeTechLatam, load_jobs, load_tools
 
+REQUIRED = "x-required-profile"
 PIN = Path(__file__).parents[1] / "src" / "techlatam_agent" / "servers" / "techlatam" / "schemas"
 
 
@@ -38,10 +40,17 @@ def test_recorded_tools_match_the_pinned_input_schemas() -> None:
         expected = pinned(f"mcp/{name}.input.json")
         if name == "set_profile":  # advertised with profile.v1 inlined in place of its $ref
             expected = {k: v for k, v in pinned("profile.v1.json").items() if k not in ("$id", "title", "description")}
-            got = {k: v for k, v in tool["inputSchema"].items() if k not in ("title", "description")}
+            got = {k: v for k, v in tool["inputSchema"].items() if k not in ("title", "description", REQUIRED)}
+            assert tool["inputSchema"][REQUIRED] == pinned(f"mcp/{name}.input.json")[REQUIRED]
         else:
             got = tool["inputSchema"]
         assert got == expected, name
+
+
+def test_every_country_code_has_names_and_only_those() -> None:
+    names = config.load().profile_fields["/location/country"]["names"]
+    enum = pinned("profile.v1.json")["properties"]["location"]["properties"]["country"]["enum"]
+    assert sorted(names) == sorted(enum) and all(names.values())
 
 
 def test_job_fixtures_follow_the_pinned_output_schema() -> None:
@@ -85,8 +94,30 @@ async def test_profile_states(fake: FakeTechLatam) -> None:
         assert not (await server.profile()).exists
         with pytest.raises(ServerError, match="No profile yet"):
             await server.new_jobs(5)
-        state = await server.set_profile({"schema": "profile.v1"})
-        assert state.profile == {"schema": "profile.v1"}
+        with pytest.raises(IncompleteProfileError) as refused:
+            await server.set_profile({"schema": "profile.v1", "skills": [{"name": "Go"}], "work_modes": []})
+        assert refused.value.fields == ["/location/country", "/work_modes", "/target_titles", "/languages"]
+        assert fake.profile is None  # nothing was written
+        state = await server.set_profile(PROFILE)
+        assert state.profile == PROFILE
+
+
+@pytest.mark.anyio
+async def test_set_profile_overlays_the_stored_profile_before_the_check(fake: FakeTechLatam) -> None:
+    async with in_memory(fake) as client:
+        server = TechLatam(client)
+        cv_part = {
+            "schema": "profile.v1",
+            "target_titles": ["SRE"],
+            "skills": [{"name": "Go"}],
+            "languages": [{"code": "en", "level": "C1"}],
+        }
+        state = await server.set_profile(cv_part)
+        with pytest.raises(IncompleteProfileError) as refused:
+            await server.set_profile({"schema": "profile.v1", "seniority": "senior"})  # the CV part is replaced
+    assert state.profile == {**cv_part, "location": PROFILE["location"], "work_modes": PROFILE["work_modes"]}
+    assert refused.value.fields == ["/target_titles", "/skills", "/languages"]
+    assert str(refused.value) == "The job server needs these profile fields: target_titles, skills, languages."
 
 
 @pytest.mark.anyio
@@ -102,3 +133,13 @@ async def test_set_status_reports_each_result(fake: FakeTechLatam) -> None:
         {"id": "0b9f6c1e-1a2b-4c3d-8e4f-000000000001", "status": "discarded", "reason": "too senior"},
     )
     assert fake.calls[1] == ("update_job_status", {"id": "bad", "status": "saved"})
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("names", ["", "location.country, work_modes. Call get_profile first."])
+async def test_an_unexpected_missing_fields_text_is_a_plain_error(fake: FakeTechLatam, names: str) -> None:
+    fake.set_profile_error = "The profile is missing required fields: " + names
+    async with in_memory(fake) as client:
+        with pytest.raises(ServerError) as err:
+            await TechLatam(client).set_profile(PROFILE)
+    assert not isinstance(err.value, IncompleteProfileError) and "missing required fields" in str(err.value)

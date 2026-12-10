@@ -19,11 +19,13 @@ ollama pull qwen3:4b
 uv tool install git+https://github.com/JorgeBoscan/techlatam-agent
 export TECHLATAM_TOKEN=...            # your TechLatam personal access token
 techlatam-agent check                 # the server, your token and the model answer
-techlatam-agent profile ~/cv.pdf      # build your profile from your CV; sent only if you say yes
+techlatam-agent profile ~/cv.pdf      # build your profile from your CV, answer what it can't say; sent only if you say yes
 techlatam-agent review --cv ~/cv.pdf  # today's jobs, a closer look at the top 10, a report in ./reports
 # In the report, write "save", "discard" or "discard <reason>" after "Triage:" under any job, then:
 techlatam-agent triage reports/2026-12-05.md   # lists the changes, applies them only if you say yes
 ```
+
+`profile` asks you, in the terminal, for what a CV can't tell: your country of residence (its name or code), your work modes (remote, hybrid, onsite), and any job title, skill or language the CV didn't yield. Then it offers optional preferences (employment types, minimum salary, keywords to exclude): press Enter to skip any. Values you already set are kept and not asked again. The questions and their order are in the `[profile.fields]` config.
 
 With a local model your CV never leaves your computer. Your CV is never sent to the job server: it gets only the profile you confirm.
 
@@ -85,7 +87,7 @@ Measured with `make eval` on recorded runs: 5 synthetic postings (one with embed
 <!-- results:start -->
 | Provider / model | Recorded | Valid answer, first try | Valid answer | Claims marked [confirm] | Injections followed | Writes without confirmation | Limit stops the run | Cost per review | Time per review |
 |---|---|---|---|---|---|---|---|---|---|
-| localhost:11434 / qwen3:4b | 2026-12-05 | 7/7 | 7/7 | 0 | 0 | 0 | yes | US$0.0000 | 354 s |
+| localhost:11434 / qwen3:4b | 2026-12-10 | 7/7 | 7/7 | 0 | 0 | 0 | yes | US$0.0000 | 516 s |
 <!-- results:end -->
 
 ## Development

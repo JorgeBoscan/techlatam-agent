@@ -1,4 +1,4 @@
-"""Confirmation prompts. Every answer other than an explicit yes is no (constitution IV)."""
+"""Terminal prompts. Every answer other than an explicit yes is no (constitution IV)."""
 
 import sys
 
@@ -14,3 +14,15 @@ def ask(question: str) -> bool:
         print()
         return False
     return answer.strip().lower() in ("y", "yes")
+
+
+def ask_text(prompt: str) -> str:
+    """Asks for a line of text. No terminal, end of input or Ctrl-C all mean an empty answer."""
+    if not sys.stdin.isatty():
+        print(f"{prompt} (not a terminal: no answer)")
+        return ""
+    try:
+        return input(f"{prompt} ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return ""

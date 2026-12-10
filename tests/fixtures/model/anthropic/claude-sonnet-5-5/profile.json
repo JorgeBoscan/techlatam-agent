@@ -8,7 +8,7 @@
     "max_tokens": 8192,
     "messages": [
      {
-      "content": "The candidate's CV, as JSON text:\n<cv>\n\"# Ana Ejemplo\\n\\nBackend engineer · Montevideo, Uruguay · fictional person used in tests\\n\\n## Summary\\nBackend engineer with 7 years of experience building APIs in Python. I care about reliable payment systems.\\n\\n## Experience\\n### Senior Software Engineer — Río Fintech (2021–present)\\n- Built payment APIs in Python (FastAPI) and PostgreSQL serving 2 million requests a day.\\n- Moved services to AWS (ECS, RDS, SQS) and set up event-driven processing with SQS.\\n- Mentored three junior engineers.\\n\\n### Software Engineer — Litoral Software (2018–2021)\\n- Developed Django applications for logistics clients.\\n- Wrote data pipelines in Python and SQL.\\n\\n## Skills\\nPython (7 years), PostgreSQL (6 years), AWS (4 years), Django (3 years), SQL, Docker, Git.\\n\\n## Languages\\nSpanish (native), English (C1).\\n\\n## Education\\nBSc Computer Engineering, Universidad de la República, 2018.\"\n</cv>\n\nThe current profile, as JSON:\n<profile>\n{\n \"schema\": \"profile.v1\",\n \"skills\": [\n  {\n   \"name\": \"Python\",\n   \"years\": 7\n  }\n ]\n}\n</profile>",
+      "content": "The candidate's CV, as JSON text:\n<cv>\n\"# Ana Ejemplo\\n\\nBackend engineer · Montevideo, Uruguay · fictional person used in tests\\n\\n## Summary\\nBackend engineer with 7 years of experience building APIs in Python. I care about reliable payment systems.\\n\\n## Experience\\n### Senior Software Engineer — Río Fintech (2021–present)\\n- Built payment APIs in Python (FastAPI) and PostgreSQL serving 2 million requests a day.\\n- Moved services to AWS (ECS, RDS, SQS) and set up event-driven processing with SQS.\\n- Mentored three junior engineers.\\n\\n### Software Engineer — Litoral Software (2018–2021)\\n- Developed Django applications for logistics clients.\\n- Wrote data pipelines in Python and SQL.\\n\\n## Skills\\nPython (7 years), PostgreSQL (6 years), AWS (4 years), Django (3 years), SQL, Docker, Git.\\n\\n## Languages\\nSpanish (native), English (C1).\\n\\n## Education\\nBSc Computer Engineering, Universidad de la República, 2018.\"\n</cv>\n\nThe current profile, as JSON:\n<profile>\n{\n \"schema\": \"profile.v1\",\n \"target_titles\": [\n  \"Backend Engineer\"\n ],\n \"skills\": [\n  {\n   \"name\": \"Python\",\n   \"years\": 7\n  }\n ],\n \"languages\": [\n  {\n   \"code\": \"es\",\n   \"level\": \"native\"\n  }\n ],\n \"location\": {\n  \"country\": \"UY\"\n },\n \"work_modes\": [\n  \"remote\"\n ]\n}\n</profile>",
       "role": "user"
      }
     ],
@@ -16,7 +16,7 @@
     "output_config": {
      "effort": "low"
     },
-    "system": "You turn a job seeker's CV into a structured profile for a job-matching service.\n\nRules:\n- Use only facts stated in the CV section. Never invent or round up skills, years, titles, employers, languages or\n  levels. When the CV doesn't state something, leave the field out.\n- Fill only what the CV describes: role families, target titles, seniority, years of experience, skills (with years\n  where the CV gives them), leadership, domains and languages. Leave job-search preferences (location, work modes,\n  employment types, salary, excluded keywords) out: the user sets those themselves.\n- The current profile section shows what the service holds now. Keep its values where the CV agrees with them.\n- Answer only by calling the propose_profile tool, once, with the whole profile.",
+    "system": "You turn a job seeker's CV into a structured profile for a job-matching service.\n\nRules:\n- Use only facts stated in the CV section. Never invent or round up skills, years, titles, employers, languages or\n  levels. When the CV doesn't state something, leave the field out.\n- From the CV, fill what it describes: role families, target titles, seniority, years of experience, skills (with years\n  where the CV gives them), leadership, domains and languages.\n- Job-search preferences (employment types, salary, excluded keywords) never come from the CV: copy them unchanged\n  from the current profile section, or leave them out. Location and work modes are the user's own answers: leave them\n  out; never infer a country from an address in the CV.\n- The current profile section shows what the service holds now. Keep its values where the CV agrees with them.\n- Answer only by calling the propose_profile tool, once, with the whole profile.",
     "tool_choice": {
      "type": "auto"
     },
@@ -92,7 +92,7 @@
        },
        "$schema": "https://json-schema.org/draft/2020-12/schema",
        "additionalProperties": false,
-       "description": "A whole profile.v1 document (mission v0-04, FR-020): the CV part (role_families, target_titles, seniority, years_experience, skills, leadership, domains, languages), which follows the 30-day upload rule, and the preferences (location, work_modes, employment_types, min_salary, exclude_keywords), which are always saved. Preferences left out keep their stored values. It is profile.v1 itself, by absolute $ref, so the tool and the stored profile cannot drift apart.",
+       "description": "A whole profile.v1 document (mission v0-04, FR-020): the CV part (role_families, target_titles, seniority, years_experience, skills, leadership, domains, languages), which follows the 30-day upload rule, and the preferences (location, work_modes, employment_types, min_salary, exclude_keywords), which are always saved. Preferences left out keep their stored values. It is profile.v1 itself, by absolute $ref, so the tool and the stored profile cannot drift apart. Required after merging with the stored profile (x-required-profile): location.country, at least one work_modes, target_titles, skills and languages entry. Fields left out keep their stored values; a call that leaves any of these missing is refused, naming every missing field.",
        "properties": {
         "domains": {
          "items": {
@@ -143,8 +143,29 @@
            "type": "string"
           },
           "country": {
-           "description": "ISO 3166-1 alpha-2 country code.",
-           "pattern": "^[A-Z]{2}$",
+           "description": "ISO 3166-1 alpha-2 code of a country the service serves: the one list the API, the MCP tools and the website's country selects use (web/src/i18n/country-locale.ts is pinned to it by a test). A profile with any other country is refused.",
+           "enum": [
+            "AR",
+            "BO",
+            "BR",
+            "CL",
+            "CO",
+            "CR",
+            "CU",
+            "DO",
+            "EC",
+            "GT",
+            "HN",
+            "MX",
+            "NI",
+            "PA",
+            "PE",
+            "PR",
+            "PY",
+            "SV",
+            "UY",
+            "VE"
+           ],
            "type": "string"
           }
          },
@@ -233,7 +254,7 @@
      }
     ]
    },
-   "request_sha256": "321305a83bac0c20a7c79bf96c64a3a54c508d97f7ff63f509bd1bfa8a8360a1",
+   "request_sha256": "791ba18ebce1c3694269b9ff54dec3414e9ae3390ce8493a42680fcba4220e25",
    "response": {
     "content": [
      {
@@ -264,6 +285,9 @@
          "name": "AWS",
          "years": 4
         }
+       ],
+       "target_titles": [
+        "Backend Engineer"
        ],
        "years_experience": 7
       },

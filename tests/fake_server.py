@@ -14,11 +14,24 @@ FIXTURES = Path(__file__).parent / "fixtures"
 WRITE_TOOLS = ("set_profile", "update_job_status")
 NO_PROFILE = "No profile yet. Call set_profile first."
 STATUSES = ("new", "saved", "applied", "interview", "offer", "rejected", "discarded")
+# set_profile replaces the CV part as a whole; preferences left out keep their stored values (techlatam v0-36).
+PREFERENCES = ("location", "work_modes", "employment_types", "min_salary", "include_no_salary", "exclude_keywords")
+PROFILE = {
+    "schema": "profile.v1",
+    "target_titles": ["Backend Engineer"],
+    "skills": [{"name": "Python", "years": 7}],
+    "languages": [{"code": "es", "level": "native"}],
+    "location": {"country": "UY"},
+    "work_modes": ["remote"],
+}
 
 
 def load_tools() -> list[dict[str, Any]]:
     tools: list[dict[str, Any]] = json.loads((FIXTURES / "techlatam" / "tools.json").read_text("utf-8"))["tools"]
     return tools
+
+
+REQUIRED: list[str] = next(t for t in load_tools() if t["name"] == "set_profile")["inputSchema"]["x-required-profile"]
 
 
 def load_jobs() -> list[dict[str, Any]]:
@@ -32,6 +45,8 @@ class FakeTechLatam:
     profile: dict[str, Any] | None = None
     next_cv_upload_at: datetime = field(default_factory=lambda: datetime.now(UTC) - timedelta(days=1))
     fail_status_for: set[str] = field(default_factory=set)
+    set_profile_error: str | None = None  # set_profile answers with this tool error instead
+    advertise_required: bool = True  # False: list set_profile without x-required-profile (the check still runs)
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
 
     def writes(self) -> list[tuple[str, dict[str, Any]]]:
@@ -39,7 +54,11 @@ class FakeTechLatam:
 
     def server(self) -> Server[Any]:
         async def list_tools(_ctx: Any, _params: Any) -> types.ListToolsResult:
-            return types.ListToolsResult(tools=[types.Tool.model_validate(t) for t in load_tools()])
+            tools = load_tools()
+            if not self.advertise_required:
+                for t in tools:
+                    t["inputSchema"].pop("x-required-profile", None)
+            return types.ListToolsResult(tools=[types.Tool.model_validate(t) for t in tools])
 
         async def call_tool(_ctx: Any, params: types.CallToolRequestParams) -> types.CallToolResult:
             args = dict(params.arguments or {})
@@ -61,7 +80,13 @@ class FakeTechLatam:
         return _error(NO_PROFILE) if self.profile is None else _ok(self._profile_out())
 
     def _set_profile(self, args: dict[str, Any]) -> types.CallToolResult:
-        self.profile = args
+        if self.set_profile_error:
+            return _error(self.set_profile_error)
+        kept = {k: v for k, v in (self.profile or {}).items() if k in PREFERENCES}
+        merged = {**kept, **args}
+        if missing := [p.strip("/").replace("/", ".") for p in REQUIRED if not _value(merged, p)]:
+            return _error("The profile is missing required fields: " + ", ".join(missing))
+        self.profile = merged
         return _ok(self._profile_out())
 
     def _list_new_jobs(self, args: dict[str, Any]) -> types.CallToolResult:
@@ -76,6 +101,12 @@ class FakeTechLatam:
 
     def _profile_out(self) -> dict[str, Any]:
         return {"profile": self.profile, "next_cv_upload_at": self.next_cv_upload_at.isoformat()}
+
+
+def _value(doc: Any, pointer: str) -> Any:
+    for part in pointer.strip("/").split("/"):
+        doc = doc.get(part) if isinstance(doc, dict) else None
+    return doc
 
 
 def _ok(data: Any) -> types.CallToolResult:

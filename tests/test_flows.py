@@ -11,7 +11,7 @@ from techlatam_agent.config import Config
 from techlatam_agent.flows import triage
 from techlatam_agent.servers.techlatam import TechLatam
 from tests.conftest import in_memory
-from tests.fake_server import FakeTechLatam
+from tests.fake_server import PROFILE, FakeTechLatam
 from tests.helpers import Console, Script, args, cfg, context
 from tests.synthetic import anthropic_reply, body, openai_reply
 
@@ -132,11 +132,19 @@ async def test_reports_never_overwrite(fake: FakeTechLatam, tmp_path: Path) -> N
 
 PROPOSAL = {
     "schema": "profile.v1",
+    "target_titles": ["Backend Engineer"],
     "seniority": "senior",
     "years_experience": 7,
     "skills": [{"name": "Python", "years": 7}, {"name": "PostgreSQL", "years": 6}],
     "languages": [{"code": "es", "level": "native"}, {"code": "en", "level": "C1"}],
 }
+STORED_PREFERENCES = {"location": {"country": "UY"}, "work_modes": ["remote"]}
+OPTIONAL = ["Employment types", "Minimum salary", "Keywords to exclude"]
+
+
+def asked(console: Console, *labels: str) -> bool:
+    """The text questions were exactly these, in order (matched by the start of each prompt)."""
+    return len(console.prompts) == len(labels) and all(map(str.startswith, console.prompts, labels))
 
 
 @pytest.mark.anyio
@@ -145,8 +153,9 @@ async def test_profile_is_sent_only_after_yes(fake: FakeTechLatam, tmp_path: Pat
     script, console = Script("openai", [openai_reply("propose_profile", PROPOSAL)]), Console([answer])
     assert await run(fake, script, console, conf(tmp_path), "profile", cv=CV) == 0
     assert console.questions == ["Send this profile to the job server?"]
+    assert asked(console, *OPTIONAL)  # the required set is complete: only the skippable preferences are offered
     assert "~ skills:" in console.text and "+ seniority:" in console.text
-    assert fake.writes() == ([("set_profile", PROPOSAL)] if sent else [])
+    assert fake.writes() == ([("set_profile", {**PROPOSAL, **STORED_PREFERENCES})] if sent else [])
     cv_text = CV.read_text()
     assert all(cv_text[:40] not in str(args) for _, args in fake.calls)  # the CV never goes to the server
 
@@ -157,6 +166,132 @@ async def test_profile_respects_the_30_day_limit_without_a_model_call(fake: Fake
     script, console = Script("openai", []), Console([True])
     assert await run(fake, script, console, conf(tmp_path), "profile", cv=CV) == 0
     assert "can change again from" in console.text and not script.requests and not fake.writes()
+
+
+@pytest.mark.anyio
+async def test_incomplete_profile_asks_the_user_even_inside_the_30_days(fake: FakeTechLatam, tmp_path: Path) -> None:
+    fake.profile = {"schema": "profile.v1", "skills": [{"name": "Python", "years": 7}]}
+    fake.next_cv_upload_at = datetime.now(UTC) + timedelta(days=12)
+    from_cv = {**PROPOSAL, "location": {"country": "AR"}, "work_modes": ["remote"]}  # inferred: never used
+    del from_cv["target_titles"]
+    texts = [
+        "Narnia",
+        "  república ORIENTAL",
+        "uruguay",
+        "Remote, anywhere",
+        "remote, Hybrid",
+        "Backend Engineer, SRE",
+        "",
+        "",
+        "",
+    ]
+    script, console = Script("openai", [openai_reply("propose_profile", from_cv)]), Console([True], texts)
+    assert await run(fake, script, console, conf(tmp_path), "profile", cv=CV) == 0
+    country, modes, titles = "Country of residence", "Work modes", "Job titles you are looking for"
+    assert asked(console, country, country, country, modes, modes, titles, *OPTIONAL)
+    assert (
+        "'Narnia' is not one of Argentina (AR), Bolivia (BO)," in console.text
+        and "'anywhere' is not one of" in console.text
+    )
+    sent = {**PROPOSAL, "location": {"country": "UY"}, "work_modes": ["remote", "hybrid"]}
+    sent["target_titles"] = ["Backend Engineer", "SRE"]
+    assert fake.writes() == [("set_profile", sent)]
+
+
+@pytest.mark.anyio
+async def test_a_required_field_left_blank_sends_nothing(fake: FakeTechLatam, tmp_path: Path) -> None:
+    fake.profile = None
+    script, console = Script("openai", [openai_reply("propose_profile", PROPOSAL)]), Console([True], [""])
+    assert await run(fake, script, console, conf(tmp_path), "profile", cv=CV) == 0
+    assert asked(console, "Country of residence") and not console.questions and not fake.writes()
+    assert "Nothing was sent." in console.text
+
+
+@pytest.mark.anyio
+async def test_optional_preferences_are_added_when_given(fake: FakeTechLatam, tmp_path: Path) -> None:
+    texts = ["Employee", "3000:USD:month:gross", "PHP, WordPress"]
+    script, console = Script("openai", [openai_reply("propose_profile", PROPOSAL)]), Console([True], texts)
+    assert await run(fake, script, console, conf(tmp_path), "profile", cv=CV) == 0
+    extra = {
+        "employment_types": ["employee"],
+        "min_salary": {"amount": 3000, "currency": "USD", "period": "month", "basis": "gross"},
+        "exclude_keywords": ["PHP", "WordPress"],
+    }
+    assert fake.writes() == [("set_profile", {**PROPOSAL, **STORED_PREFERENCES, **extra})]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("answer", "code"),
+    [
+        ("México", "MX"),
+        ("mexico", "MX"),
+        ("Brasil", "BR"),
+        ("brazil", "BR"),
+        ("Perú", "PE"),
+        ("pr", "PR"),
+        ("republica dominicana", "DO"),
+        ("Dominican Republic", "DO"),
+        ("Porto Rico", "PR"),
+        ("uy", "UY"),
+    ],
+)
+async def test_the_country_is_asked_by_name_or_code_and_sent_as_the_code(
+    fake: FakeTechLatam, tmp_path: Path, answer: str, code: str
+) -> None:
+    fake.profile = {k: v for k, v in PROFILE.items() if k != "location"}
+    script, console = Script("openai", [openai_reply("propose_profile", PROPOSAL)]), Console([True], [answer])
+    assert await run(fake, script, console, conf(tmp_path), "profile", cv=CV) == 0
+    assert fake.writes()[0][1]["location"] == {"country": code}
+
+
+@pytest.mark.anyio
+async def test_empty_or_unusable_answers_are_asked_again(fake: FakeTechLatam, tmp_path: Path) -> None:
+    fake.profile = {k: v for k, v in PROFILE.items() if k != "work_modes"}
+    texts = [",", "remote", "", "nan:USD", ""]
+    script, console = Script("openai", [openai_reply("propose_profile", PROPOSAL)]), Console([True], texts)
+    assert await run(fake, script, console, conf(tmp_path), "profile", cv=CV) == 0
+    assert asked(
+        console, "Work modes", "Work modes", "Employment types", "Minimum salary", "Minimum salary", "Keywords"
+    )
+    assert "That gives no value" in console.text and "'nan' is not a number" in console.text
+    assert fake.writes() == [("set_profile", {**PROPOSAL, **STORED_PREFERENCES})]
+
+
+@pytest.mark.anyio
+async def test_preferences_the_model_proposes_are_never_used(fake: FakeTechLatam, tmp_path: Path) -> None:
+    fake.profile = {**PROFILE, "exclude_keywords": ["PHP"]}
+    guessed = {**PROPOSAL, "employment_types": ["contractor"], "exclude_keywords": ["Java"]}
+    script, console = Script("openai", [openai_reply("propose_profile", guessed)]), Console([True])
+    assert await run(fake, script, console, conf(tmp_path), "profile", cv=CV) == 0
+    assert asked(console, "Employment types", "Minimum salary")  # offered, since only the model gave them
+    assert fake.writes() == [("set_profile", {**PROPOSAL, **STORED_PREFERENCES, "exclude_keywords": ["PHP"]})]
+
+
+@pytest.mark.anyio
+async def test_a_configured_field_the_server_lacks_is_not_asked(fake: FakeTechLatam, tmp_path: Path) -> None:
+    fields = {**cfg().profile_fields, "/hobbies": {"label": "Hobbies", "optional": True}}
+    script, console = Script("openai", [openai_reply("propose_profile", PROPOSAL)]), Console([True])
+    assert await run(fake, script, console, conf(tmp_path, profile_fields=fields), "profile", cv=CV) == 0
+    assert asked(console, *OPTIONAL)
+
+
+@pytest.mark.anyio
+async def test_the_servers_missing_fields_are_asked_for_and_confirmed_again(
+    fake: FakeTechLatam, tmp_path: Path
+) -> None:
+    fake.advertise_required = False  # an agent that can't see the required set learns it from the refusal
+    fake.profile = None
+    script, console = (
+        Script("openai", [openai_reply("propose_profile", PROPOSAL)]),
+        Console([True, True], ["", "", "", "mx", "On-site"]),
+    )
+    assert await run(fake, script, console, conf(tmp_path), "profile", cv=CV) == 0
+    assert "The job server needs these profile fields: location.country, work_modes." in console.text
+    assert asked(console, *OPTIONAL, "Country of residence", "Work modes")
+    assert console.questions == ["Send this profile to the job server?"] * 2
+    assert fake.writes()[-1] == ("set_profile", {**PROPOSAL, "location": {"country": "MX"}, "work_modes": ["onsite"]})
+    assert fake.profile == fake.writes()[-1][1]
 
 
 @pytest.mark.anyio

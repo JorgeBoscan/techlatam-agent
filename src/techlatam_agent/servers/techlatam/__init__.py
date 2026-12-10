@@ -1,6 +1,7 @@
 """TechLatam adapter: the only module that knows TechLatam's tool names, arguments and response shapes."""
 
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -8,6 +9,7 @@ from mcp import Client
 
 from techlatam_agent.servers import (
     Analysis,
+    IncompleteProfileError,
     Job,
     NoProfileError,
     ProfileState,
@@ -23,6 +25,8 @@ GET_PROFILE = "get_profile"
 LIST_NEW_JOBS = "list_new_jobs"
 UPDATE_JOB_STATUS = "update_job_status"
 _NO_PROFILE = "No profile yet"
+_INCOMPLETE = "The profile is missing required fields: "
+_FIELD = re.compile(r"[a-z_]+(\.[a-z_]+)*")  # a dotted field name; anything else stays a plain error
 _SIGN_IN = "Sign in with a personal access token"
 _SOURCE_FIELDS = ("name", "type", "url", "attribution", "retrieved_at")
 
@@ -99,6 +103,10 @@ class TechLatam:
         if result.is_error:
             if text.startswith(_NO_PROFILE):
                 raise NoProfileError(text)
+            if text.startswith(_INCOMPLETE):
+                names = [n.strip() for n in text.removeprefix(_INCOMPLETE).split(",")]
+                if all(_FIELD.fullmatch(n) for n in names):
+                    raise IncompleteProfileError(["/" + n.replace(".", "/") for n in names])
             if text.startswith(_SIGN_IN):
                 raise ServerError("The job server refused the token. Check TECHLATAM_TOKEN.")
             raise ServerError(f"The job server refused {name}: {text[:300]}")

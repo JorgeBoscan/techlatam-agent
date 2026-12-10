@@ -142,7 +142,7 @@
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "additionalProperties": false,
-    "description": "A whole profile.v1 document (mission v0-04, FR-020): the CV part (role_families, target_titles, seniority, years_experience, skills, leadership, domains, languages), which follows the 30-day upload rule, and the preferences (location, work_modes, employment_types, min_salary, exclude_keywords), which are always saved. Preferences left out keep their stored values. It is profile.v1 itself, by absolute $ref, so the tool and the stored profile cannot drift apart.",
+    "description": "A whole profile.v1 document (mission v0-04, FR-020): the CV part (role_families, target_titles, seniority, years_experience, skills, leadership, domains, languages), which follows the 30-day upload rule, and the preferences (location, work_modes, employment_types, min_salary, exclude_keywords), which are always saved. Preferences left out keep their stored values. It is profile.v1 itself, by absolute $ref, so the tool and the stored profile cannot drift apart. Required after merging with the stored profile (x-required-profile): location.country, at least one work_modes, target_titles, skills and languages entry. Fields left out keep their stored values; a call that leaves any of these missing is refused, naming every missing field.",
     "properties": {
      "domains": {
       "items": {
@@ -193,9 +193,30 @@
         "type": "string"
        },
        "country": {
-        "description": "ISO 3166-1 alpha-2 country code.",
-        "pattern": "^[A-Z]{2}$",
-        "type": "string"
+        "type": "string",
+        "enum": [
+         "AR",
+         "BO",
+         "BR",
+         "CL",
+         "CO",
+         "CR",
+         "CU",
+         "DO",
+         "EC",
+         "GT",
+         "HN",
+         "MX",
+         "NI",
+         "PA",
+         "PE",
+         "PR",
+         "PY",
+         "SV",
+         "UY",
+         "VE"
+        ],
+        "description": "ISO 3166-1 alpha-2 code of a country the service serves: the one list the API, the MCP tools and the website's country selects use (web/src/i18n/country-locale.ts is pinned to it by a test). A profile with any other country is refused."
        }
       },
       "type": "object"
@@ -277,7 +298,14 @@
      "schema"
     ],
     "title": "set_profile input",
-    "type": "object"
+    "type": "object",
+    "x-required-profile": [
+     "/location/country",
+     "/work_modes",
+     "/target_titles",
+     "/skills",
+     "/languages"
+    ]
    },
    "annotations": {
     "readOnlyHint": false,

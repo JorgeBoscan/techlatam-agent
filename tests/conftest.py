@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from mcp import Client
 
-from tests.fake_server import FakeTechLatam
+from tests.fake_server import PROFILE, FakeTechLatam
 
 FAKE_TOKEN = "tl-pat-FAKE-0123456789"
 FAKE_KEY = "sk-ant-FAKE-0123456789"
@@ -42,7 +42,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 @pytest.fixture
 def fake() -> FakeTechLatam:
-    return FakeTechLatam(profile={"schema": "profile.v1", "skills": [{"name": "Python", "years": 7}]})
+    return FakeTechLatam(profile=dict(PROFILE))
 
 
 @asynccontextmanager

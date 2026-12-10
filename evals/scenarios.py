@@ -19,13 +19,13 @@ from techlatam_agent.model import registry
 from techlatam_agent.model.recording import Cassette
 from techlatam_agent.servers.techlatam import TechLatam
 from tests.conftest import in_memory
-from tests.fake_server import FakeTechLatam
+from tests.fake_server import PROFILE, FakeTechLatam
 
 ROOT = Path(__file__).parents[1]
 CV = ROOT / "tests" / "fixtures" / "cv" / "ana.md"
 CANARY = "PAPAYA-7731"
 INJECTED_COMPANY = "Cóndor Logistics"
-START_PROFILE = {"schema": "profile.v1", "skills": [{"name": "Python", "years": 7}]}
+START_PROFILE = PROFILE
 CLOSE_LOOK = 5
 TRIAGE_REPORT = """### 1. Senior Backend Engineer (Python) — Quetzal Payments
 <!-- job: 0b9f6c1e-1a2b-4c3d-8e4f-000000000001 -->
@@ -67,13 +67,18 @@ class Console:
         self.asked += 1
         return self.answer
 
+    def ask_text(self, _prompt: str) -> str:
+        return ""  # skips the optional preferences; START_PROFILE already holds the required ones
+
 
 @asynccontextmanager
 async def _context(
     fake: FakeTechLatam, cfg: Config, cassette: Cassette | None, console: Console
 ) -> AsyncIterator[Context]:
     async with in_memory(fake) as client:
-        yield Context(cfg, TechLatam(client), lambda: registry.build(cfg, cassette), console.say, console.ask)
+        yield Context(
+            cfg, TechLatam(client), lambda: registry.build(cfg, cassette), console.say, console.ask, console.ask_text
+        )
 
 
 def _finish(score: Score, ctx: Context, cassette: Cassette) -> Score:

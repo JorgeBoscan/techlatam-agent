@@ -30,6 +30,72 @@ dir = "reports"
 path = ""   # your CV file (PDF, DOCX, Markdown or text); --cv overrides it
 max_mb = 5
 
+# How `profile` asks the user for a profile field (by JSON pointer). The job server says which fields are
+# required (x-required-profile); `optional = true` marks preferences offered after them, each skippable.
+# `parts`: the order of colon-separated values for an object (or a list of objects).
+# `user = true`: only the user answers it; a value the model proposes is never used. Choices from the
+# server's schema (enum) are shown without being listed here.
+[profile.fields."/location/country"]
+label = "Country of residence, name or code"
+user = true
+
+# Names accepted for each code (English, Spanish, Portuguese), the first one shown. Case, accents and
+# punctuation are ignored, so "México" needs no entry of its own. The code is what's sent. A test pins the
+# codes to the server's enum.
+[profile.fields."/location/country".names]
+AR = ["Argentina"]
+BO = ["Bolivia", "Bolívia"]
+BR = ["Brazil", "Brasil"]
+CL = ["Chile"]
+CO = ["Colombia", "Colômbia"]
+CR = ["Costa Rica"]
+CU = ["Cuba"]
+DO = ["Dominican Republic", "República Dominicana"]
+EC = ["Ecuador", "Equador"]
+GT = ["Guatemala"]
+HN = ["Honduras"]
+MX = ["Mexico", "México"]
+NI = ["Nicaragua", "Nicarágua"]
+PA = ["Panama", "Panamá"]
+PE = ["Peru", "Perú"]
+PR = ["Puerto Rico", "Porto Rico"]
+PY = ["Paraguay", "Paraguai"]
+SV = ["El Salvador"]
+UY = ["Uruguay", "Uruguai"]
+VE = ["Venezuela"]
+
+[profile.fields."/work_modes"]
+label = "Work modes, comma-separated"
+choices = ["remote", "hybrid", "onsite"]
+user = true
+
+[profile.fields."/target_titles"]
+label = "Job titles you are looking for, comma-separated"
+
+[profile.fields."/skills"]
+label = "Skills, comma-separated as name or name:years (e.g. Python:7, Go)"
+parts = ["name", "years"]
+
+[profile.fields."/languages"]
+label = "Languages, comma-separated as code:level (e.g. es:native, en:C1)"
+parts = ["code", "level"]
+
+[profile.fields."/employment_types"]
+label = "Employment types, comma-separated"
+optional = true
+user = true
+
+[profile.fields."/min_salary"]
+label = "Minimum salary as amount:currency:period:basis (e.g. 3000:USD:month:gross)"
+optional = true
+user = true
+parts = ["amount", "currency", "period", "basis"]
+
+[profile.fields."/exclude_keywords"]
+label = "Keywords to exclude, comma-separated"
+optional = true
+user = true
+
 [prices."claude-opus-5-5"]
 input_per_mtok = 4.0
 output_per_mtok = 20.0

@@ -43,10 +43,12 @@ def cfg(provider: str = "openai", **overrides: Any) -> Config:
 
 
 class Console:
-    def __init__(self, answers: list[bool] | None = None) -> None:
+    def __init__(self, answers: list[bool] | None = None, texts: list[str] | None = None) -> None:
         self.lines: list[str] = []
         self.questions: list[str] = []
+        self.prompts: list[str] = []
         self.answers = iter(answers or [])
+        self.texts = iter(texts or [])
 
     def say(self, line: str) -> None:
         self.lines.append(line)
@@ -54,6 +56,10 @@ class Console:
     def ask(self, question: str) -> bool:
         self.questions.append(question)
         return next(self.answers, False)
+
+    def ask_text(self, prompt: str) -> str:
+        self.prompts.append(prompt)
+        return next(self.texts, "")
 
     @property
     def text(self) -> str:
@@ -63,7 +69,7 @@ class Console:
 def context(server: JobServer, script: Script, console: Console, conf: Config | None = None) -> Context:
     c = conf or cfg(script.provider)
     build: Callable[[], Model] = lambda: script.model(c)  # noqa: E731 - a one-line factory
-    return Context(c, server, build, console.say, console.ask)
+    return Context(c, server, build, console.say, console.ask, console.ask_text)
 
 
 def args(command: str, **kw: Any) -> argparse.Namespace:
