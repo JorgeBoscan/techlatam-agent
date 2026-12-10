@@ -65,6 +65,7 @@ class ReviewResult:
     skipped: int = 0  # jobs whose id the report can't carry (report.JOB_ID), so triage could never name them
     stopped_by_limit: bool = False
     limit_message: str = ""
+    discard_reasons: list[str] = field(default_factory=list)  # for the report's triage hint
 
 
 async def run(ctx: Context) -> int:
@@ -93,7 +94,11 @@ async def review(ctx: Context, cv_text: str) -> ReviewResult:
     state = await ctx.server.profile()
     listed = await ctx.server.new_jobs(ctx.cfg.list_limit)
     jobs = [j for j in listed if re.fullmatch(report.JOB_ID, j.id)]
-    result = ReviewResult([Reviewed(j, "listed") for j in jobs], skipped=len(listed) - len(jobs))
+    result = ReviewResult(
+        [Reviewed(j, "listed") for j in jobs],
+        skipped=len(listed) - len(jobs),
+        discard_reasons=await ctx.server.discard_reasons(),
+    )
     if not jobs or ctx.cfg.close_look == 0:
         return result
     _, system = prompts.load("review")

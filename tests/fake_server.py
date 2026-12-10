@@ -34,6 +34,11 @@ def load_tools() -> list[dict[str, Any]]:
 REQUIRED: list[str] = next(t for t in load_tools() if t["name"] == "set_profile")["inputSchema"]["x-required-profile"]
 
 
+DISCARD_REASONS: list[str] = next(t for t in load_tools() if t["name"] == "update_job_status")["inputSchema"][
+    "properties"
+]["reason"]["enum"]
+
+
 def load_jobs() -> list[dict[str, Any]]:
     jobs: list[dict[str, Any]] = json.loads((FIXTURES / "jobs" / "today.json").read_text("utf-8"))
     return jobs
@@ -97,6 +102,8 @@ class FakeTechLatam:
             return _error("There is no such job.")
         if args.get("status") not in STATUSES:
             return _error("The status must be one of: " + ", ".join(STATUSES) + ".")
+        if args["status"] == "discarded" and args.get("reason") not in DISCARD_REASONS:
+            return _error("A discarded job needs a reason, one of: " + ", ".join(DISCARD_REASONS) + ".")
         return _ok({"id": args["id"], "status": args["status"]})
 
     def _profile_out(self) -> dict[str, Any]:

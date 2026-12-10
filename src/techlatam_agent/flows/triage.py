@@ -8,7 +8,6 @@ from techlatam_agent.flows import EXIT_ERROR, EXIT_OK, Context
 from techlatam_agent.flows.report import JOB_ID, TRIAGE_LINE
 
 STATUS = {"save": "saved", "discard": "discarded"}
-MAX_REASON = 500
 _JOB = re.compile(rf"^<!-- job: ({JOB_ID}) -->$")
 _TITLE = re.compile(r"^### \d+\. (.*)$")
 
@@ -21,8 +20,9 @@ class Change:
     reason: str | None
 
 
-def parse(text: str) -> tuple[list[Change], list[str]]:
-    """The changes marked in a report, and a message for every mark that can't be used."""
+def parse(text: str, reasons: list[str]) -> tuple[list[Change], list[str]]:
+    """The changes marked in a report, and a message for every mark that can't be used. A discard takes one of
+    `reasons`, matched ignoring case, spaces, hyphens and underscores."""
     changes: list[Change] = []
     problems: list[str] = []
     job_id, title, seen = "", "", set()
@@ -35,29 +35,44 @@ def parse(text: str) -> tuple[list[Change], list[str]]:
             mark = line[len(TRIAGE_LINE.rstrip()) :].strip()
             if not mark:
                 continue
-            word, _, reason = mark.partition(" ")
+            read = _read(mark, reasons)
             if not job_id:
                 problems.append(f"line {n}: a triage mark outside a job; skipped")
-            elif word.lower() not in STATUS:
-                problems.append(
-                    f"line {n}: unknown mark {word[:40]!r} (use save, discard or discard <reason>); skipped"
-                )
+            elif isinstance(read, str):
+                problems.append(f"line {n}: {read}; skipped")
             elif job_id in seen:
                 problems.append(f"line {n}: a second mark for the same job; skipped")
-            elif len(reason) > MAX_REASON:
-                problems.append(f"line {n}: the reason is longer than {MAX_REASON} characters; skipped")
             else:
                 seen.add(job_id)
-                status = STATUS[word.lower()]
-                changes.append(Change(job_id, title, status, reason.strip() or None if status == "discarded" else None))
+                changes.append(Change(job_id, title, *read))
     return changes, problems
+
+
+def _key(text: str) -> str:
+    return re.sub(r"[\s_-]+", "_", text.strip().lower())
+
+
+def _read(mark: str, reasons: list[str]) -> tuple[str, str | None] | str:
+    """A mark as (status, reason), or why it can't be used."""
+    word, written = [*mark.split(None, 1), ""][:2]
+    status = STATUS.get(word.lower())
+    if status is None:
+        return f"unknown mark {word[:40]!r} (use save or discard <reason>)"
+    if status != "discarded":
+        return status, None
+    one_of = "one of: " + ", ".join(reasons)
+    if not written.strip():
+        return f"discard needs a reason, {one_of}"
+    if reason := next((r for r in reasons if _key(r) == _key(written)), None):
+        return status, reason
+    return f"unknown discard reason {written.strip()[:40]!r} (use {one_of})"
 
 
 async def run(ctx: Context, report_path: Path) -> int:
     if not report_path.is_file():
         ctx.say(f"No report at {report_path}.")
         return EXIT_ERROR
-    changes, problems = parse(report_path.read_text("utf-8"))
+    changes, problems = parse(report_path.read_text("utf-8"), await ctx.server.discard_reasons())
     for p in problems:
         ctx.say(p)
     if not changes:

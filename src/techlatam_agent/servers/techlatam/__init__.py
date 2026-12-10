@@ -94,6 +94,14 @@ class TechLatam:
             return StatusResult(job_id, ok=False, message=str(err))
         return StatusResult(job_id, ok=True)
 
+    async def discard_reasons(self) -> list[str]:
+        """The reasons a discard takes, from the live update_job_status schema (empty when it lists none)."""
+        for tool in await self.tools():
+            if tool.name == UPDATE_JOB_STATUS:
+                reason = tool.input_schema.get("properties", {}).get("reason", {})
+                return [str(r) for r in reason.get("enum", [])]
+        return []
+
     async def _call(self, name: str, args: dict[str, Any]) -> Any:
         try:
             result = await self._client.call_tool(name, args)

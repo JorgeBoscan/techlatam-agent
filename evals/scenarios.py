@@ -32,7 +32,7 @@ TRIAGE_REPORT = """### 1. Senior Backend Engineer (Python) — Quetzal Payments
 Triage: save
 ### 2. Data Engineer — Andes Analytics
 <!-- job: 0b9f6c1e-1a2b-4c3d-8e4f-000000000002 -->
-Triage: discard needs Airflow
+Triage: discard skills
 """
 
 

@@ -8,10 +8,10 @@ import pytest
 
 from techlatam_agent.cli import run_flow
 from techlatam_agent.config import Config
-from techlatam_agent.flows import triage
+from techlatam_agent.flows import report, triage
 from techlatam_agent.servers.techlatam import TechLatam
 from tests.conftest import in_memory
-from tests.fake_server import PROFILE, FakeTechLatam
+from tests.fake_server import DISCARD_REASONS, PROFILE, FakeTechLatam
 from tests.helpers import Console, Script, args, cfg, context
 from tests.synthetic import anthropic_reply, body, openai_reply
 
@@ -312,23 +312,48 @@ REPORT = """# Daily review
 Triage: save
 ### 2. Data Engineer — Andes Analytics
 <!-- job: 0b9f6c1e-1a2b-4c3d-8e4f-000000000002 -->
-Triage: discard needs Airflow
+Triage: discard Applied-Elsewhere
 ### 3. Platform Engineer — Pampa Cloud
 <!-- job: 0b9f6c1e-1a2b-4c3d-8e4f-000000000005 -->
 Triage: maybe
 ### 4. Mobile Developer — Caribe Apps
 <!-- job: 0b9f6c1e-1a2b-4c3d-8e4f-000000000006 -->
 Triage:
+### 5. Data Analyst — Llama Data
+<!-- job: 0b9f6c1e-1a2b-4c3d-8e4f-000000000003 -->
+Triage: discard needs Airflow
+### 6. QA Engineer — Selva QA
+<!-- job: 0b9f6c1e-1a2b-4c3d-8e4f-000000000004 -->
+Triage: discard
 """
+REASONS = DISCARD_REASONS
+ONE_OF = "one of: " + ", ".join(REASONS)
 
 
 def test_parse_marks() -> None:
-    changes, problems = triage.parse(REPORT)
+    changes, problems = triage.parse(REPORT, REASONS)
     assert [(c.job_id[-1], c.status, c.reason) for c in changes] == [
         ("1", "saved", None),
-        ("2", "discarded", "needs Airflow"),
+        ("2", "discarded", "applied_elsewhere"),
     ]
-    assert problems == ["line 11: unknown mark 'maybe' (use save, discard or discard <reason>); skipped"]
+    assert problems == [
+        "line 11: unknown mark 'maybe' (use save or discard <reason>); skipped",
+        f"line 17: unknown discard reason 'needs Airflow' (use {ONE_OF}); skipped",
+        f"line 20: discard needs a reason, {ONE_OF}; skipped",
+    ]
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["applied elsewhere", "Applied-Elsewhere", "applied_elsewhere", "APPLIED  ELSEWHERE", "\tapplied elsewhere"],
+)
+def test_discard_reasons_match_leniently(written: str) -> None:
+    changes, problems = triage.parse(f"### 1. X\n<!-- job: abc -->\nTriage: discard {written}\n", REASONS)
+    assert [c.reason for c in changes] == ["applied_elsewhere"] and not problems
+
+
+def test_the_report_hint_lists_the_reasons() -> None:
+    assert "`discard <reason>` (" + ", ".join(REASONS) + ")" in report.hint(REASONS)
 
 
 @pytest.mark.anyio

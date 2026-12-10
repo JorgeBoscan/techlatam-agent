@@ -125,12 +125,22 @@ async def test_set_status_reports_each_result(fake: FakeTechLatam) -> None:
     fake.fail_status_for = {"bad"}
     async with in_memory(fake) as client:
         server = TechLatam(client)
-        ok = await server.set_status("0b9f6c1e-1a2b-4c3d-8e4f-000000000001", "discarded", "too senior")
+        assert await server.discard_reasons() == [
+            "salary",
+            "role",
+            "seniority",
+            "skills",
+            "location",
+            "company",
+            "applied_elsewhere",
+            "other",
+        ]
+        ok = await server.set_status("0b9f6c1e-1a2b-4c3d-8e4f-000000000001", "discarded", "seniority")
         bad = await server.set_status("bad", "saved", None)
     assert ok.ok and not bad.ok and "no such job" in bad.message
     assert fake.calls[0] == (
         "update_job_status",
-        {"id": "0b9f6c1e-1a2b-4c3d-8e4f-000000000001", "status": "discarded", "reason": "too senior"},
+        {"id": "0b9f6c1e-1a2b-4c3d-8e4f-000000000001", "status": "discarded", "reason": "seniority"},
     )
     assert fake.calls[1] == ("update_job_status", {"id": "bad", "status": "saved"})
 

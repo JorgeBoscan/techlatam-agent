@@ -28,6 +28,14 @@ def one_line(text: str, limit: int = 300) -> str:
     return re.sub(r"^#+\s*", "", flat)[:limit]
 
 
+def hint(reasons: list[str]) -> str:
+    return (
+        "TechLatam's score and the agent's view are separate. To triage, write `save` or "
+        f"`discard <reason>` ({', '.join(reasons)}) after `Triage:` under a job, then run "
+        "`techlatam-agent triage <this file>`."
+    )
+
+
 def render(result: "ReviewResult", model: str, budget: Budget, day: date) -> str:
     close = [r for r in result.jobs if r.status != "listed"]
     rest = [r for r in result.jobs if r.status == "listed"]
@@ -38,8 +46,7 @@ def render(result: "ReviewResult", model: str, budget: Budget, day: date) -> str
         f"{sum(r.status == 'reviewed' for r in close)} · Skipped: {result.skipped} · "
         f"Est. cost: US${budget.spent_usd:.4f}",
         "",
-        "TechLatam's score and the agent's view are separate. To triage, write `save`, `discard` or "
-        "`discard <reason>` after `Triage:` under a job, then run `techlatam-agent triage <this file>`.",
+        hint(result.discard_reasons),
     ]
     if result.stopped_by_limit:
         lines += ["", f"**Stopped early:** {result.limit_message}"]

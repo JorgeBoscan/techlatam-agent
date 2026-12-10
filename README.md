@@ -21,7 +21,8 @@ export TECHLATAM_TOKEN=...            # your TechLatam personal access token
 techlatam-agent check                 # the server, your token and the model answer
 techlatam-agent profile ~/cv.pdf      # build your profile from your CV, answer what it can't say; sent only if you say yes
 techlatam-agent review --cv ~/cv.pdf  # today's jobs, a closer look at the top 10, a report in ./reports
-# In the report, write "save", "discard" or "discard <reason>" after "Triage:" under any job, then:
+# In the report, write "save" or "discard <reason>" after "Triage:" under any job. The reason is one of
+# salary, role, seniority, skills, location, company, applied elsewhere, other (the report lists them). Then:
 techlatam-agent triage reports/2026-12-05.md   # lists the changes, applies them only if you say yes
 ```
 

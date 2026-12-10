@@ -29,7 +29,7 @@ cli ─► flows/{check,profile,review,triage}
 | `servers/techlatam` | TechLatam tool names, arguments, response shapes |
 | everything else | none of the above; no `requests`, `urllib.request` or `socket` |
 
-The core depends on two protocols: `Model.complete(system, messages, tools, max_tokens) -> Reply` and `JobServer` (`tools()`, `profile_prompt()`, `profile()`, `profile_schema()`, `set_profile()`, `new_jobs(limit)`, `set_status()`). Flows talk to the user through `Context.say`, `ask` (yes/no) and `ask_text` (one line); in `profile`, `flows/profile_fields.py` asks for the fields the CV can't give, driven by the server schema's `x-required-profile` and the `[profile.fields]` config.
+The core depends on two protocols: `Model.complete(system, messages, tools, max_tokens) -> Reply` and `JobServer` (`tools()`, `profile_prompt()`, `profile()`, `profile_schema()`, `set_profile()`, `new_jobs(limit)`, `set_status()`, `discard_reasons()`). Flows talk to the user through `Context.say`, `ask` (yes/no) and `ask_text` (one line); in `profile`, `flows/profile_fields.py` asks for the fields the CV can't give, driven by the server schema's `x-required-profile` and the `[profile.fields]` config.
 
 ## 3. The loop and why the model has no server tools
 
@@ -68,4 +68,4 @@ Only `output.dir` reports (`reports/YYYY-MM-DD.md`, then `-2`, `-3`…; never ov
 
 ## 10. Report safety
 
-The report never shows posting text other than title, company and location. All third-party and model text is rendered as single lines with HTML comments broken, so it can't fake a `<!-- job: … -->` marker or a `Triage:` line. A job whose id triage could not read back (`report.JOB_ID`: 1–64 letters, digits or `-`) is left out of the report and counted as skipped, never truncated.
+The report never shows posting text other than title, company and location. All third-party and model text is rendered as single lines with HTML comments broken, so it can't fake a `<!-- job: … -->` marker or a `Triage:` line. `Triage: discard <reason>` takes one of the reasons in the live `update_job_status` schema (`JobServer.discard_reasons()`), which the report's hint also lists. A job whose id triage could not read back (`report.JOB_ID`: 1–64 letters, digits or `-`) is left out of the report and counted as skipped, never truncated.

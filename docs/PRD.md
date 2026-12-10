@@ -89,7 +89,7 @@ TechLatam works with any AI app that supports MCP, but:
 - **AC:** every job in the report shows its source and link; no claim about the user is missing from the CV or profile; the run stays within the spending limit.
 
 ### A4. Bulk triage
-- From the report, mark many jobs as saved or discarded (with a reason) in one step.
+- From the report, mark many jobs as saved or discarded in one step. A discard takes one of the server's discard reasons (its `update_job_status` schema), written in any case and with spaces, hyphens or underscores; a discard without one, or with another text, is reported and skipped.
 - Shows the list of changes and asks once before applying them.
 - **AC:** no status changes without confirmation; one confirmation covers the listed batch only.
 
